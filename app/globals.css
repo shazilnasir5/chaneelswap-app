@@ -496,24 +496,6 @@ body {
 
 }
 
-/* Reference desktop frame: vertical side borders on the site
-   container (header, page sections, footer), running down both
-   edges of the content column. Width-based only, from 900px (the
-   dv breakpoint) so phone Chrome "Desktop site" mode (~980px
-   viewport) shows the same frame as a real desktop. Normal mobile
-   (<900px) has no side borders, exactly as before. Nested
-   containers are excluded so the line stays single. */
-@media (min-width: 900px) {
-  .max-w-site {
-    border-left: 1px solid var(--border);
-    border-right: 1px solid var(--border);
-  }
-  .max-w-site .max-w-site {
-    border-left: none;
-    border-right: none;
-  }
-}
-
 /* Desktop: custom select chevron like the reference (mobile untouched) */
 @media (min-width: 1024px) {
   select.input {
