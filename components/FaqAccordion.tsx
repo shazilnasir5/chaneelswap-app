@@ -28,7 +28,7 @@ export default function FaqAccordion({
         return (
           <div
             key={i}
-            className={`overflow-hidden rounded-xl border transition-colors ${
+            className={`overflow-hidden rounded-xl border transition-colors dv:rounded-2xl ${
               isOpen ? "faq-open" : "border-app-border bg-app-surface"
             }`}
           >

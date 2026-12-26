@@ -295,7 +295,7 @@ export default function ChannelDetailPage({ params }: { params: { id: string } }
 
       <div className="mt-3 grid grid-cols-1 items-start gap-4 dv:mt-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-6">
         {/* ---------- Main card ---------- */}
-        <div className="min-w-0 dv:p-8 lg:pt-2 dv:max-lg:rounded-2xl dv:max-lg:border dv:max-lg:border-app-border dv:max-lg:bg-app-surface dv:max-lg:shadow-[var(--shadow)]">
+        <div className="min-w-0 dv:rounded-2xl dv:border dv:border-app-border dv:bg-app-surface dv:p-8 dv:shadow-[var(--shadow)]">
           {/* Mobile top row: views/posted + Reveal (reference mobile, no card) */}
           <div className="mb-3 flex items-start justify-between gap-3 dv:hidden">
             <p className="flex max-w-[175px] items-start gap-1.5 text-[13px] leading-[18px] text-app-muted">
@@ -467,7 +467,7 @@ export default function ChannelDetailPage({ params }: { params: { id: string } }
         </div>
 
         {/* ---------- Sidebar (desktop) / seller card (mobile) ---------- */}
-        <aside className="space-y-4 dv:max-w-[380px] dv:pt-2 lg:max-w-none">
+        <aside className="space-y-4 dv:max-w-[380px] lg:max-w-none">
           <div className="hidden dv:block">{sellerCard}</div>
           <Link href="/tools/channel-price-calculator" className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#2952FF] px-5 text-[14px] font-bold text-white transition hover:brightness-110 dv:h-[42px] dv:rounded-[14px] dv:py-0 dv:[background-image:linear-gradient(135deg,#125af6_0%,#0f4de2_55%,#0b3ac3_100%)]">
             Channel Price Calculator
