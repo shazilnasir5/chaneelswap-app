@@ -584,10 +584,10 @@ export default function ChannelDetailPage({ params }: { params: { id: string } }
 
       {/* Lightbox */}
       {lightbox !== null && screenshotUrls.length > 0 && (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Screenshot viewer">
+        <div className="fixed inset-0 z-[90] flex items-center justify-center p-2 sm:p-4" role="dialog" aria-modal="true" aria-label="Screenshot viewer">
           <button aria-label="Close" onClick={() => setLightbox(null)} className="fade-enter absolute inset-0 bg-black/70 backdrop-blur-sm" />
-          <div className="pop-enter relative w-full max-w-3xl">
-            <div className="card flex min-h-[300px] items-center justify-center overflow-hidden bg-app-surface2 p-2">
+          <div className="pop-enter relative max-h-[95dvh] w-full max-w-[min(48rem,95vw)]">
+            <div className="card flex max-h-[calc(95dvh-3.5rem)] items-center justify-center overflow-hidden bg-app-surface2 p-2 [&_img]:max-h-[calc(95dvh-4.5rem)] [&_img]:max-w-full [&_img]:object-contain">
               <ScreenshotArt listing={l} index={lightbox} />
             </div>
             <div className="mt-3 flex items-center justify-between text-white">
@@ -602,7 +602,7 @@ export default function ChannelDetailPage({ params }: { params: { id: string } }
             <button
               onClick={() => setLightbox(null)}
               aria-label="Close viewer"
-              className="absolute -right-2 -top-2 flex h-9 w-9 items-center justify-center rounded-full bg-[#2952FF] text-white transition hover:brightness-110"
+              className="absolute right-1 top-1 flex h-9 w-9 items-center justify-center rounded-full bg-[#2952FF] text-white transition hover:brightness-110 sm:-right-2 sm:-top-2"
             >
               <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path strokeLinecap="round" d="M6 6l12 12M18 6L6 18" /></svg>
             </button>

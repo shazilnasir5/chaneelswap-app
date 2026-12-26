@@ -494,6 +494,19 @@ body {
     font-size: 14px;
   }
 
+  /* Reference desktop frame: vertical side borders on the site
+     container (header, page sections, footer), running down both
+     edges of the content column. Desktop only — mobile/tablet
+     (<1024px) have no side borders, exactly as before. Nested
+     containers are excluded so the line stays single. */
+  .max-w-site {
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+  }
+  .max-w-site .max-w-site {
+    border-left: none;
+    border-right: none;
+  }
 }
 
 /* Desktop: custom select chevron like the reference (mobile untouched) */
