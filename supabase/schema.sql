@@ -498,6 +498,7 @@ alter table public.listings add column if not exists audience_age_from integer n
 alter table public.listings add column if not exists audience_age_to   integer not null default 44 check (audience_age_to >= audience_age_from);
 alter table public.listings add column if not exists advanced_features integer not null default 0 check (advanced_features between 0 and 3);
 alter table public.listings add column if not exists strikes           integer not null default 0 check (strikes between 0 and 3);
+alter table public.listings add column if not exists ownership_verified boolean not null default false;
 alter table public.listings add column if not exists verified          boolean not null default false; -- due-diligence report completed
 alter table public.listings add column if not exists instant           boolean not null default false; -- pre-verified instant transfer
 alter table public.listings add column if not exists channel_url       text not null default '';
@@ -1696,7 +1697,7 @@ begin
     return new;
   end if;
   if tg_op = 'INSERT' then
-    new.status := 'pending'; new.featured := false; new.verified := false;
+    new.status := 'pending'; new.featured := false; new.verified := false; new.ownership_verified := false;
     new.recommended_until := null; new.pinned_until := null;
     new.good_price_until := null; new.auto_update_until := null;
     new.performance_score := null;
@@ -1705,7 +1706,7 @@ begin
   if new.seller_id <> old.seller_id then
     raise exception 'listing seller cannot be changed';
   end if;
-  if new.featured <> old.featured or new.verified <> old.verified then
+  if new.featured <> old.featured or new.verified <> old.verified or new.ownership_verified <> old.ownership_verified then
     raise exception 'featured/verified can only be changed by an admin';
   end if;
   if new.status <> old.status and new.status not in ('pending', 'paused')
@@ -2261,7 +2262,7 @@ returns trigger language plpgsql security definer set search_path = public as $$
 declare v_count integer;
 begin
   perform pg_advisory_xact_lock(hashtext(new.seller_id::text));
-  select count(*) into v_count from public.listings where seller_id = new.seller_id;
+  select count(*) into v_count from public.listings where seller_id = new.seller_id and status in ('pending','live','paused');
   if v_count >= 10 then
     raise exception 'listing_limit_reached: sellers may have up to 10 channel listings';
   end if;

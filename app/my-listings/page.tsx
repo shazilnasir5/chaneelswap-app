@@ -53,7 +53,7 @@ function promotionState(listing: Listing, type: PromotionType): string | null {
 }
 
 export default function MyListingsPage() {
-  const { user, ready, db, setListingStatus, purchasePromotion, requestDueDiligence } = useStore();
+  const { user, ready, db, setListingStatus, purchasePromotion, requestDueDiligence, deleteListing } = useStore();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [pendingBoost, setPendingBoost] = useState<{ listingId: string; type: PromotionType } | null>(null);
   const handledBoost = useRef(false);
@@ -227,6 +227,10 @@ export default function MyListingsPage() {
                         Pause
                       </button>
                     )}
+                    <button type="button" className="btn-secondary !px-4 !py-2 !text-red-600"
+                      onClick={() => { if (window.confirm(`Remove ${listing.channelName}? This frees one of your 10 listing slots.`)) { deleteListing(listing.id); setMessage({ ok: true, text: `${listing.channelName} removed.` }); } }}>
+                      Remove
+                    </button>
                     {listing.status === "paused" && (
                       <button
                         type="button"

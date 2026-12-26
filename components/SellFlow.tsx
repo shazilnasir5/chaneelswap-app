@@ -283,7 +283,8 @@ export function SellChannelFlow() {
     }
     if (step < 3) { saveDraft(); setStep(step + 1); return; }
     if (f.description.trim().length < 20) return setError("Please write a description of at least 20 characters.");
-    if (f.screenshotUrls.length < 1) return setError("Please upload at least 1 analytics screenshot.");
+    if (f.screenshotUrls.length < 1) return setError("Minimum 1 screenshot is required");
+    if (!f.verified) return setError("Verify ownership first: add the code to your channel description and choose Verify code.");
     setPublishing(true);
     let created;
     try { created = createListing({
@@ -303,7 +304,7 @@ export function SellChannelFlow() {
       audienceAgeTo: Math.round(Number(f.ageTo) || 0),
       advancedFeatures: f.advancedFeatures === "" ? 0 : Math.min(3, Math.max(0, Number(f.advancedFeatures))),
       instant: f.instant,
-      verified: f.verified,
+      verified: false,
       artworkUrl: f.avatarUrl || undefined,
       screenshotUrls: f.screenshotUrls,
     } as any); } catch (e) {
@@ -317,6 +318,12 @@ export function SellChannelFlow() {
       return;
     }
     try { localStorage.removeItem("sell-channel-draft"); } catch {}
+    // Persist ownership verification server-side (re-checked there).
+    try {
+      const raw = Object.keys(localStorage).find((k) => k.startsWith("sb-") && k.endsWith("-auth-token"));
+      const token = raw ? JSON.parse(localStorage.getItem(raw) || "{}")?.access_token : "";
+      if (token) void fetch("/api/youtube/verify", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ url: f.channelUrl, code: f.verificationCode, listingId: created.id }) });
+    } catch {}
     toast("Listing submitted for review", "success");
     router.push(f.boost ? `/my-listings?promote=${encodeURIComponent(f.boost)}&listing=${created.id}` : "/my-listings");
   }
@@ -528,9 +535,9 @@ export function SellChannelFlow() {
                 )}
               </div>
               <label className="mt-3 flex cursor-pointer items-center justify-center rounded-xl border border-app-border bg-app-surface2 px-4 py-3 text-sm font-bold text-app-accentText">
-                Replace cover image
-                <input type="file" accept="image/*" className="hidden" onChange={async (e) => {
-                  const file = e.target.files?.[0]; if (!file) return;
+                Replace cover image (PNG or JPG, up to 10 MB)
+                <input type="file" accept="image/png,image/jpeg" className="hidden" onChange={async (e) => {
+                  const file = e.target.files?.[0]; e.target.value = ""; if (!file) return;
                   const r = await uploadChannelArt(user.id, file);
                   if (r?.ok && r.publicUrl) set("avatarUrl", r.publicUrl);
                   else toast(r?.error || "Cover image upload failed", "error");
@@ -546,21 +553,26 @@ export function SellChannelFlow() {
                 <div><h3 className="text-[17px] font-bold text-app-text">Analytics screenshots</h3><p className="mt-1 text-[13px] text-app-muted">Upload as many YouTube Studio screenshots as you like.</p></div>
                 <span className="shrink-0 text-xs text-app-muted">{f.screenshotUrls.length} uploaded</span>
               </div>
-              <label className="mt-4 flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-app-border px-5 py-8 text-center">
+              <label className="mt-4 flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-app-border px-5 py-8 text-center"
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={async (e) => { e.preventDefault(); const urls: string[] = [];
+                  for (const file of Array.from(e.dataTransfer.files || [])) { const r = await uploadChannelArt(user.id, file);
+                    if (r?.ok && r.publicUrl) urls.push(r.publicUrl); else if (r?.error) toast(r.error, "error"); }
+                  if (urls.length) set("screenshotUrls", [...f.screenshotUrls, ...urls]); }}>
                 <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-app-surface2 text-app-accentText">
                   <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 16V4m0 0L7 9m5-5l5 5M5 15v4h14v-4" /></svg>
                 </span>
                 <strong className="mt-3 text-sm text-app-text">Drop files or click to upload</strong>
-                <span className="mt-1 text-xs text-app-muted">PNG, JPG, WebP or GIF up to 5 MB each. Up to 5 original screenshots.</span>
-                <input type="file" accept="image/*" multiple className="hidden" onChange={async (e) => {
-                  const files = Array.from(e.target.files || []).slice(0, 5);
+                <span className="mt-1 text-xs text-app-muted">PNG, JPG up to 10 MB each. Multiple files allowed.</span>
+                <input type="file" accept="image/png,image/jpeg" multiple className="hidden" onChange={async (e) => {
+                  const files = Array.from(e.target.files || []); e.target.value = "";
                   const urls: string[] = [];
                   for (const file of files) {
                     const r = await uploadChannelArt(user.id, file);
                     if (r?.ok && r.publicUrl) urls.push(r.publicUrl);
                     else if (r?.error) toast(r.error, "error");
                   }
-                  if (urls.length) set("screenshotUrls", [...f.screenshotUrls, ...urls].slice(0, 5));
+                  if (urls.length) set("screenshotUrls", [...f.screenshotUrls, ...urls]);
                 }} />
               </label>
               {f.screenshotUrls.length > 0 && (
@@ -581,10 +593,11 @@ export function SellChannelFlow() {
                 <div><h3 className="text-[17px] font-bold text-app-text">Verify ownership</h3><p className="mt-1 text-[13px] text-app-muted">Add the one-time code to your channel description, then verify.</p></div>
                 <span className={`rounded-full px-3 py-1 text-xs font-bold ${f.verified ? "bg-emerald-500/15 text-emerald-500" : "bg-app-surface2 text-app-muted"}`}>{f.verified ? "Verified" : "Not verified"}</span>
               </div>
-              <label className="label mt-4" htmlFor="verificationCode">Verification Code</label>
+              <label className="label mt-4" htmlFor="verificationCode">Verification Code*</label>
+              <p className="text-xs text-app-muted">Please confirm that you're the channel owner by placing this code in the description</p>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="flex items-center gap-2 rounded-xl border border-app-border bg-app-surface2 px-3 py-2.5">
-                  <button type="button" onClick={() => set("verificationCode", String(Math.floor(10000 + Math.random() * 90000)))}
+                  <button type="button" onClick={() => { set("verificationCode", String(Math.floor(10000 + Math.random() * 90000))); set("verified", false); }}
                     className="min-w-0 flex-1 text-left text-sm font-bold text-app-text">
                     {f.verificationCode || "Generate a code"}
                   </button>
@@ -607,12 +620,12 @@ export function SellChannelFlow() {
                     if (result.verified) toast(result.message, "success"); else setError(result.message);
                   } catch (e) { setError(e instanceof Error ? e.message : "Verification failed. Try again."); }
                   finally { setVerifyBusy(false); }
-                }} className="rounded-xl border-2 border-[var(--selected-border)] px-4 py-3 text-sm font-bold text-[var(--selected-text)] disabled:opacity-50">
-                  {verifyBusy ? "Checking channel…" : f.verified ? "Check again" : "Verify code"}
+                }} className="w-full rounded-xl bg-[#2952FF] px-4 py-3 text-sm font-bold text-white disabled:opacity-50">
+                  {verifyBusy ? "Checking channel…" : "Verify code"}
                 </button>
               </div>
-              <a href={f.channelId ? `https://studio.youtube.com/channel/${f.channelId}/edit` : "https://studio.youtube.com/"} target="_blank" rel="noreferrer" className="mt-3 inline-block text-xs font-semibold text-app-accentText underline">Open YouTube Studio to add your code</a>
-              <p className="mt-2 text-xs leading-relaxed text-app-muted">Add the code to your public channel description, save it, then choose Verify code. If verification is unavailable, our review team checks ownership before approval.</p>
+              <a href={f.channelId ? `https://studio.youtube.com/channel/${f.channelId}/edit` : "https://studio.youtube.com/"} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-app-border px-3 py-2 text-xs font-semibold text-app-accentText">Open YouTube Studio</a>
+              <p className="mt-2 text-xs leading-relaxed text-app-muted">1. Copy the code. 2. Add it to your public channel description and save. 3. Choose Verify code. If verification is unavailable, our review team checks ownership before approval.</p>
             </div>
             <div className={panel}>
               <div className="flex items-start justify-between gap-3">

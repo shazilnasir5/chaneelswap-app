@@ -51,7 +51,7 @@ export default function MarketplaceGrid({
   }
 
   const chipCls = (active: boolean) =>
-    `inline-flex h-8 shrink-0 items-center gap-[2px] rounded-lg border-0 px-1.5 py-2 text-[11px] font-normal transition md:h-auto md:gap-1.5 md:border md:px-3.5 md:py-2 md:text-sm lg:h-[34px] lg:gap-[7px] lg:justify-center lg:whitespace-nowrap lg:rounded-full lg:border lg:px-3 lg:py-0 lg:text-[12.36px] lg:font-medium lg:[&>svg]:shrink-0 ${
+    `inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg border-0 px-3 py-2.5 text-[16px] font-semibold transition md:h-auto md:gap-1.5 md:border md:px-3.5 md:py-2 md:text-sm lg:h-[38px] lg:gap-[7px] lg:justify-center lg:whitespace-nowrap lg:rounded-full lg:border lg:px-3 lg:py-0 lg:text-[13.5px] lg:font-medium lg:[&>svg]:shrink-0 ${
       active
         ? "border-[var(--selected-border)] bg-[var(--selected-bg)] text-[var(--selected-text)] dark:border-transparent dark:bg-[#2952FF] dark:text-white"
         : "border-app-border bg-app-surface text-app-text hover:border-[#2952FF]"
@@ -66,12 +66,12 @@ export default function MarketplaceGrid({
       )}
 
       {/* Chips row — Featured sort / Instant buy / Verified / Top sellers */}
-      <div className={`no-scrollbar mt-4 flex items-center gap-1 overflow-x-auto md:mt-6 md:flex-wrap md:gap-3 lg:flex-nowrap lg:gap-[14px] lg:overflow-visible ${mobileHeading ? "lg:mt-[84px]" : ""}`}>
+      <div className={`no-scrollbar mt-4 flex items-center gap-2 overflow-x-auto md:mt-6 md:flex-wrap md:gap-3 lg:flex-nowrap lg:gap-[14px] lg:overflow-visible ${mobileHeading ? "lg:mt-[84px]" : ""}`}>
         {mobileHeading && (
           <h2 className="hidden shrink-0 text-[14.126px] font-medium text-app-muted lg:block">{mobileHeading}</h2>
         )}
-        <label className="relative inline-flex h-8 shrink-0 cursor-pointer items-center gap-[2px] rounded-lg bg-app-surface py-2 pl-1.5 pr-1 text-[11px] font-normal text-app-text md:h-auto md:gap-1.5 md:border md:border-app-border md:px-3.5 md:py-2 md:text-sm lg:h-[35px] lg:w-[124px] lg:justify-center lg:rounded-[7px] lg:border-0 lg:px-3 lg:py-0 lg:text-[14.126px]">
-          <svg className="h-3 w-3 text-app-text lg:h-[18px] lg:w-[18px]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+        <label className="relative inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-app-surface py-2.5 pl-3 pr-2 text-[16px] font-semibold text-app-text md:h-auto md:gap-1.5 md:border md:border-app-border md:px-3.5 md:py-2 md:text-sm lg:h-[38px] lg:w-[134px] lg:justify-center lg:rounded-[7px] lg:border-0 lg:px-3 lg:py-0 lg:text-[15px]">
+          <svg className="h-5 w-5 text-app-text lg:h-[19px] lg:w-[19px] lg:w-[18px]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M7 4v13M7 17l-3-3M7 17l3-3M17 20V7M17 7l-3 3M17 7l3 3" />
           </svg>
           <span className="sr-only">Sort channels</span>
@@ -92,28 +92,28 @@ export default function MarketplaceGrid({
         <button
           type="button"
           onClick={() => update({ ...filters, instantOnly: !filters.instantOnly })}
-          className={`${chipCls(filters.instantOnly)} lg:w-[115px]`}
+          className={`${chipCls(filters.instantOnly)} lg:w-[126px]`}
           aria-pressed={filters.instantOnly}
         >
-          <svg className={`h-3 w-3 lg:h-4 lg:w-4 ${filters.instantOnly ? "text-white" : "text-app-accentText"}`} fill="currentColor" viewBox="0 0 24 24"><path d="M13 2L4.5 13.5H11L9.5 22 19 10h-6.5L13 2z" /></svg>
+          <svg className={`h-5 w-5 lg:h-[18px] lg:w-[18px] ${filters.instantOnly ? "text-white" : "text-app-accentText"}`} fill="currentColor" viewBox="0 0 24 24"><path d="M13 2L4.5 13.5H11L9.5 22 19 10h-6.5L13 2z" /></svg>
           Instant buy
         </button>
 
         <button
           type="button"
           onClick={() => update({ ...filters, verifiedOnly: !filters.verifiedOnly })}
-          className={`${chipCls(filters.verifiedOnly)} lg:w-[96px]`}
+          className={`${chipCls(filters.verifiedOnly)} lg:w-[106px]`}
           aria-pressed={filters.verifiedOnly}
         >
           <VerifiedSeal
             active={filters.verifiedOnly}
-            className={`h-3 w-3 transition-transform duration-300 lg:h-4 lg:w-4 ${filters.verifiedOnly ? "scale-110" : ""}`}
+            className={`h-[18px] w-[18px] transition-transform duration-300 lg:h-4 lg:w-4 ${filters.verifiedOnly ? "scale-110" : ""}`}
           />
           Verified
         </button>
 
-        <Link href="/seller-rating" className={`${chipCls(false)} lg:ml-auto lg:w-[114px]`}>
-          <svg className="h-3 w-3 lg:h-4 lg:w-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+        <Link href="/seller-rating" className={`${chipCls(false)} lg:ml-auto lg:w-[124px]`}>
+          <svg className="h-5 w-5 lg:h-[18px] lg:w-[18px]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
             <path strokeLinejoin="round" d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8L12 3.6z" />
           </svg>
           Top sellers

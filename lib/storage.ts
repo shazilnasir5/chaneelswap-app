@@ -44,7 +44,7 @@ const DOC_TYPES = [...IMAGE_TYPES, "application/pdf"];
 
 export const UPLOAD_LIMITS = {
   avatar: { maxBytes: 2 * 1024 * 1024, types: IMAGE_TYPES, label: "2 MB" },
-  channelArt: { maxBytes: 5 * 1024 * 1024, types: IMAGE_TYPES, label: "5 MB" },
+  channelArt: { maxBytes: 10 * 1024 * 1024, types: ["image/jpeg", "image/png"] as string[], label: "10 MB" },
   kycDoc: { maxBytes: 10 * 1024 * 1024, types: DOC_TYPES, label: "10 MB" },
 } as const;
 
@@ -59,7 +59,7 @@ export function validateUpload(
   if (file.type && !limit.types.includes(file.type)) {
     return kind === "kycDoc"
       ? "Only JPG, PNG, WebP, GIF or PDF files are allowed."
-      : "Only JPG, PNG, WebP or GIF images are allowed.";
+      : "Only PNG or JPG images are allowed.";
   }
   return null;
 }

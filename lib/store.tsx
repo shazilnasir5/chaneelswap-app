@@ -892,7 +892,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
     createListing(data) {
       if (!user) return null;
-      const currentListings = db.listings.filter((listing) => listing.sellerId === user.id);
+      const currentListings = db.listings.filter((listing) => listing.sellerId === user.id && ["pending","live","paused"].includes(listing.status));
       if (currentListings.length >= 10) return null;
       const id = uid("l");
       const createdAt = now();

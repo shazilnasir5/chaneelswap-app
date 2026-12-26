@@ -1,15 +1,29 @@
 import { NextResponse } from "next/server";
+import { isEscrowConfigured, serviceClient } from "@/lib/server/env";
+import { requireUser } from "@/lib/server/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+
+async function persist(req: Request, listingId: string, verified: boolean) {
+  if (!verified || !listingId || !isEscrowConfigured()) return;
+  const db = serviceClient();
+  const { user, error } = await requireUser(req, db);
+  if (error || !user) return;
+  await db.from("listings").update({ ownership_verified: true })
+    .eq("id", listingId).eq("seller_id", user.id);
+}
+
 export async function POST(req: Request) {
   let url: URL;
   let code: string;
+  let listingId = "";
   try {
     const body = await req.json();
     url = new URL(String(body?.url || ""));
     code = String(body?.code || "").trim();
+    listingId = String(body?.listingId || "").trim();
   } catch {
     return NextResponse.json({ error: "Enter a valid YouTube channel URL and code." }, { status: 400 });
   }
@@ -34,6 +48,7 @@ export async function POST(req: Request) {
         const description = String(data?.items?.[0]?.snippet?.description || "");
         if (response.ok && data?.items?.length) {
           const verified = description.includes(code);
+          await persist(req, listingId, verified);
           return NextResponse.json({ verified, message: verified ? "Code found in the public channel description." : "Code not found yet. Save it in the public channel description and try again." });
         }
       }
@@ -45,6 +60,7 @@ export async function POST(req: Request) {
       || html.match(/<meta\s+content=["']([^"']*)["']\s+name=["']description["']/i)?.[1] || "";
     const decoded = description.replace(/&amp;/g, "&").replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"');
     const verified = decoded.includes(code);
+    await persist(req, listingId, verified);
     return NextResponse.json({ verified, message: verified ? "Code found in the public channel description." : "Code not found yet. Save it in the public channel description and try again." });
   } catch {
     return NextResponse.json({ error: "YouTube verification is temporarily unavailable. Try again later." }, { status: 502 });

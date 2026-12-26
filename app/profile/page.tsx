@@ -188,24 +188,24 @@ export default function ProfilePage() {
 
       {/* Menu: cards on mobile, plain left rail on desktop (reference order) */}
       <nav className="mt-6 lg:col-start-1 lg:row-span-3 lg:row-start-1 lg:mt-1" aria-label="Profile">
-        <div className="card divide-y divide-app-border overflow-hidden !rounded-[20px] lg:divide-y-0 lg:!rounded-none lg:border-0 lg:bg-transparent lg:shadow-none">
+        <div className="card flex flex-col divide-y divide-app-border overflow-hidden !rounded-[20px] lg:divide-y-0 lg:!rounded-none lg:border-0 lg:bg-transparent lg:shadow-none">
           {[
-            { href: "/profile", label: "Profile", active: true },
-            { href: "/notifications", label: "Notifications", badge: unread },
-            { href: "/profile/options", label: "Options", redDot: true },
-            { href: "/profile/favourites", label: "Favourite" },
-            { href: "/deals", label: "My Deals" },
-            { href: "/profile/instant-sell", label: "Instant sell" },
-            { href: "/profile/reviews", label: "Reviews" },
-            { href: "/profile/balance", label: "Balance" },
-            { href: "/profile/safe-deposit", label: "Safe deposit" },
-            { href: "/profile/saved-searches", label: "Saved Searches" },
+            { order: "order-1 lg:order-none", href: "/profile", label: "Profile", active: true },
+            { order: "order-7 lg:order-none", href: "/notifications", label: "Notifications", badge: unread },
+            { order: "order-8 lg:order-none", href: "/profile/options", label: "Options", redDot: true },
+            { order: "order-9 lg:order-none", href: "/profile/favourites", label: "Favourite" },
+            { order: "order-2 lg:order-none", href: "/deals", label: "My Deals" },
+            { order: "order-3 lg:order-none", href: "/profile/instant-sell", label: "Instant sell" },
+            { order: "order-6 lg:order-none", href: "/profile/reviews", label: "Reviews" },
+            { order: "order-4 lg:order-none", href: "/profile/balance", label: "Balance" },
+            { order: "order-5 lg:order-none", href: "/profile/safe-deposit", label: "Safe deposit" },
+            { order: "order-10 lg:order-none", href: "/profile/saved-searches", label: "Saved Searches" },
           ].map((item) => (
             <Link
               key={item.label}
               href={item.href}
               aria-current={item.active ? "page" : undefined}
-              className={`flex items-center gap-3 px-4 py-[15px] text-[15px] font-semibold transition hover:bg-app-surface2 lg:px-0 lg:py-[13px] lg:text-[16px] lg:hover:bg-transparent ${
+              className={`${item.order} flex items-center gap-3 px-4 py-[15px] text-[15px] font-semibold transition hover:bg-app-surface2 lg:px-0 lg:py-[13px] lg:text-[16px] lg:hover:bg-transparent ${
                 item.active ? "text-app-accentText" : "text-app-text"
               }`}
             >
