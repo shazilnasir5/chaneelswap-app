@@ -1,0 +1,530 @@
+/* Roboto (reference font) for desktop (lg+) and mobile (<lg), applied
+   via the media queries at the bottom of this file. The Tailwind sans
+   stack still names Inter first, but Inter is never loaded and the
+   body font-family rules below win. Runtime import = no build-time
+   font fetch. */
+@import url("https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   ChaneelSwap theme — Light / Dark / System
+   CSS variables switch with [data-theme] on <html>.
+   ============================================================ */
+:root {
+  --bg: #f5f7fa;
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --border: #ececec;
+  --text: #373737;
+  --muted: #8c8c8c;
+  --accent: #135dfb;
+  --accent-text: #135dfb;
+  --primary: #2952ff;
+  --secondary-bg: #e7eefe;
+  --selected-bg: #eff5ff;
+  --selected-border: #1b5cec;
+  --selected-text: #135dfb;
+  --selected-toggle-bg: #e7eefe;
+  --footer-bg: #edf5ff;
+  --hero-gradient: linear-gradient(180deg, #dfecfc 0%, #f4f7fa 100%);
+  --section-howto: linear-gradient(0deg, #f8fafd 0%, #eaf1fb 100%);
+  --section-seo: #ffffff;
+  --table-head: #f8fafc;
+  --table-alt: #f9fbff;
+  --faq-open-bg: #2952ff;
+  --faq-open-text: #ffffff;
+  --monetized-bg: #dceeed;
+  --monetized-text: #0a8a00;
+  --tag-bg: #f3f5f4;
+  --tag-text: #373737;
+  --heart-bg: #ffffff;
+  --heart-border: #e3e8f2;
+  --heart-icon: #2952ff;
+  --input-bg: #ffffff;
+  --shadow: 0 1px 3px rgba(16, 24, 40, 0.06), 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+
+[data-theme="dark"] {
+  --bg: #131924;
+  --surface: #131924;
+  --surface-2: #1c232f;
+  --border: #303743;
+  --text: #dfe3ea;
+  --muted: #9ca3ac;
+  --accent: #2952ff;
+  --accent-text: #6fa2ff;
+  --primary: #2952ff;
+  --secondary-bg: #192b55;
+  --selected-bg: #12294d;
+  --selected-border: #1d6ff2;
+  --selected-text: #6fa2ff;
+  --selected-toggle-bg: #1b3565;
+  --footer-bg: #0b1323;
+  --hero-gradient: linear-gradient(180deg, #13274a 0%, #0f1c34 55%, #131924 100%);
+  --section-howto: linear-gradient(0deg, #131924 0%, #0b1323 100%);
+  --section-seo: #131924;
+  --table-head: #1c232f;
+  --table-alt: #141d30;
+  --faq-open-bg: #192b55;
+  --faq-open-text: #dfe3ea;
+  --monetized-bg: #16311a;
+  --monetized-text: #5fd655;
+  --tag-bg: #19212c;
+  --tag-text: #dfe3ea;
+  --heart-bg: #131924;
+  --heart-border: #283a63;
+  --heart-icon: #6fa2ff;
+  --input-bg: #131924;
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* Hide scrollbars on chip rows (mobile filter chips) */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Translucent blurred mobile bottom navigation */
+.mobile-nav-bg {
+  background-color: color-mix(in srgb, var(--surface) 80%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* Decorative logo-mark divider strip (slow marquee, very faint) */
+.logo-divider-mark {
+  opacity: 0.11;
+  filter: grayscale(0.35);
+}
+[data-theme="dark"] .logo-divider-mark {
+  opacity: 0.15;
+}
+@keyframes logo-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.logo-divider-track {
+  animation: logo-marquee 36s linear infinite;
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo-divider-track {
+    animation: none;
+  }
+}
+
+/* Comparison table status circles */
+.cmp-check {
+  background-color: var(--monetized-bg);
+  color: var(--monetized-text);
+}
+.cmp-x {
+  background-color: #fee9e9;
+  color: #d92d20;
+}
+.cmp-minus {
+  background-color: #ffefcc;
+  color: #b54708;
+}
+[data-theme="dark"] .cmp-x {
+  background-color: #421c1c;
+  color: #ff8a80;
+}
+[data-theme="dark"] .cmp-minus {
+  background-color: #38270a;
+  color: #ffd166;
+}
+
+/* Filters wrapper: plain on mobile (reference layout), card on md+ */
+@media (min-width: 768px) {
+  .filters-wrap {
+    border-radius: 1rem;
+    border: 1px solid var(--border);
+    background-color: var(--surface);
+    box-shadow: var(--shadow);
+    padding: 1.25rem;
+  }
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  @apply antialiased;
+  font-size: 15px;
+}
+
+/* ---------- Shared components (theme-aware) ---------- */
+.btn-primary {
+  @apply inline-flex items-center justify-center gap-2 rounded-[10px] px-5 py-2.5 text-sm font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50;
+  background-color: var(--primary);
+}
+.btn-secondary {
+  @apply inline-flex items-center justify-center gap-2 rounded-[10px] px-5 py-2.5 text-sm font-semibold transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50;
+  background-color: var(--secondary-bg);
+  color: var(--accent-text);
+}
+.btn-outline {
+  @apply inline-flex items-center justify-center gap-2 rounded-[10px] border px-5 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+  border-color: var(--accent);
+  color: var(--accent-text);
+  background-color: transparent;
+}
+.btn-outline:hover {
+  background-color: var(--secondary-bg);
+}
+.btn-danger {
+  @apply inline-flex items-center justify-center gap-2 rounded-[10px] bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50;
+}
+.btn-calc {
+  @apply inline-flex items-center justify-center gap-2 rounded-[10px] px-5 py-2.5 text-sm font-semibold text-white transition hover:brightness-110;
+  background-image: linear-gradient(135deg, #125af6 0%, #0f4de2 55%, #0b3ac3 100%);
+}
+.input {
+  @apply w-full rounded-lg border px-3 py-2.5 text-sm outline-none transition;
+  background-color: var(--input-bg);
+  border-color: var(--border);
+  color: var(--text);
+}
+.input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(41, 82, 255, 0.18);
+}
+.input::placeholder {
+  color: var(--muted);
+}
+.label {
+  @apply mb-1.5 block text-sm font-medium;
+  color: var(--text);
+}
+.card {
+  @apply rounded-2xl border;
+  background-color: var(--surface);
+  border-color: var(--border);
+  box-shadow: var(--shadow);
+}
+.panel {
+  @apply rounded-2xl border p-5;
+  background-color: var(--surface);
+  border-color: var(--border);
+  box-shadow: var(--shadow);
+}
+.badge {
+  @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold;
+}
+.gradient-text {
+  color: var(--accent-text);
+}
+.muted {
+  color: var(--muted);
+}
+.link {
+  color: var(--accent-text);
+}
+.link:hover {
+  text-decoration: underline;
+}
+.stat-label {
+  @apply text-[11px] font-semibold uppercase tracking-wider;
+  color: var(--muted);
+}
+.chip {
+  @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold;
+}
+.tag-niche {
+  background-color: var(--tag-bg);
+  color: var(--tag-text);
+}
+.tag-monetized {
+  background-color: var(--monetized-bg);
+  color: var(--monetized-text);
+}
+.tag-nonmonetized {
+  background-color: var(--tag-bg);
+  color: var(--muted);
+}
+.badge-recommended {
+  background-color: #12b605;
+  color: #ffffff;
+}
+.badge-instant {
+  background-color: #1258ee;
+  color: #ffffff;
+}
+.badge-live {
+  background-color: #e7f8e5;
+  color: #10bc00;
+}
+[data-theme="dark"] .badge-live {
+  background-color: #16311a;
+  color: #5fd655;
+}
+.star {
+  color: #fe9a00;
+}
+.heart-btn {
+  @apply inline-flex shrink-0 items-center justify-center rounded-[10px] border transition;
+  background-color: var(--heart-bg);
+  border-color: var(--heart-border);
+  color: var(--heart-icon);
+}
+.heart-btn:hover {
+  border-color: var(--accent);
+}
+.heart-btn.active {
+  background-color: #fee9e9;
+  border-color: #f5b5b5;
+  color: #e02424;
+}
+[data-theme="dark"] .heart-btn.active {
+  background-color: #3a1a22;
+  border-color: #7a2b3a;
+  color: #ff6b81;
+}
+
+/* FAQ accordion open state */
+.faq-open {
+  background-color: var(--faq-open-bg) !important;
+  color: var(--faq-open-text) !important;
+  border-color: var(--accent) !important;
+}
+.faq-open .faq-q {
+  color: var(--faq-open-text) !important;
+}
+
+/* Comparison table */
+.compare-table th {
+  background-color: var(--table-head);
+}
+.compare-table tr:nth-child(even) td {
+  background-color: var(--table-alt);
+}
+.chip-green {
+  background-color: #e7f8e5;
+  color: #0a8a00;
+}
+.chip-red {
+  background-color: #fee9e9;
+  color: #d92d20;
+}
+.chip-yellow {
+  background-color: #ffefcc;
+  color: #b54708;
+}
+[data-theme="dark"] .chip-green {
+  background-color: #16311a;
+  color: #5fd655;
+}
+[data-theme="dark"] .chip-red {
+  background-color: #421c1c;
+  color: #ff8a80;
+}
+[data-theme="dark"] .chip-yellow {
+  background-color: #38270a;
+  color: #ffd166;
+}
+
+/* Toggle switch */
+.toggle {
+  @apply relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors;
+  background-color: var(--border);
+}
+.toggle[data-on="true"] {
+  background-color: var(--primary);
+}
+.toggle::after {
+  content: "";
+  @apply absolute left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform;
+}
+.toggle[data-on="true"]::after {
+  transform: translateX(20px);
+}
+
+/* Drawer + modal animations */
+@keyframes slide-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+.drawer-enter {
+  animation: slide-in-left 0.22s ease-out;
+}
+@keyframes dropdown-in {
+  from {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.dropdown-enter {
+  animation: dropdown-in 0.2s ease-out;
+  transform-origin: top center;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.fade-enter {
+  animation: fade-in 0.18s ease-out;
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.pop-enter {
+  animation: pop-in 0.2s ease-out;
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+.toast-enter {
+  animation: toast-in 0.2s ease-out;
+}
+
+/* ============================================================
+   Dark-mode compatibility layer for pages still using
+   slate/white Tailwind utilities.
+   ============================================================ */
+[data-theme="dark"] .bg-white {
+  background-color: var(--surface) !important;
+}
+[data-theme="dark"] .bg-slate-50,
+[data-theme="dark"] .bg-slate-100 {
+  background-color: var(--surface-2) !important;
+}
+[data-theme="dark"] .bg-white\/95 {
+  background-color: rgba(19, 25, 36, 0.95) !important;
+}
+[data-theme="dark"] .text-slate-900,
+[data-theme="dark"] .text-slate-800,
+[data-theme="dark"] .text-slate-700 {
+  color: var(--text) !important;
+}
+[data-theme="dark"] .text-slate-600,
+[data-theme="dark"] .text-slate-500,
+[data-theme="dark"] .text-slate-400 {
+  color: var(--muted) !important;
+}
+[data-theme="dark"] .border-slate-100,
+[data-theme="dark"] .border-slate-200,
+[data-theme="dark"] .border-slate-300 {
+  border-color: var(--border) !important;
+}
+[data-theme="dark"] .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+[data-theme="dark"] .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--border) !important;
+}
+[data-theme="dark"] .hover\:bg-slate-50:hover,
+[data-theme="dark"] .hover\:bg-slate-100:hover {
+  background-color: var(--surface-2) !important;
+}
+[data-theme="dark"] .bg-red-50 {
+  background-color: #3a1a1a !important;
+}
+[data-theme="dark"] .bg-green-50 {
+  background-color: #16311a !important;
+}
+[data-theme="dark"] .bg-amber-50 {
+  background-color: #3a2f14 !important;
+}
+[data-theme="dark"] .bg-blue-50 {
+  background-color: #192b55 !important;
+}
+
+/* Footer grid pattern (Footer.tsx): reference lines are barely
+   visible — wide ~150px spacing, very low opacity, both themes,
+   mobile + desktop. Only paints background-image. */
+.footer-pattern {
+  background-image:
+    linear-gradient(to right, rgba(90, 130, 190, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(90, 130, 190, 0.03) 1px, transparent 1px);
+  background-size: 150px 150px;
+}
+[data-theme="dark"] .footer-pattern {
+  background-image:
+    linear-gradient(to right, rgba(140, 170, 220, 0.02) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(140, 170, 220, 0.02) 1px, transparent 1px);
+  background-size: 150px 150px;
+}
+
+/* ============================================================
+   Desktop (lg+, >=1024px) reference alignment.
+   Everything in this block is desktop-scoped: the approved
+   mobile (<=768px) and tablet layouts are not affected.
+   ============================================================ */
+@media (min-width: 1024px) {
+  body {
+    font-family: "Roboto", system-ui, arial, sans-serif;
+    font-size: 14px;
+  }
+
+}
+
+/* Desktop: custom select chevron like the reference (mobile untouched) */
+@media (min-width: 1024px) {
+  select.input {
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236FA2FF' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 32px;
+  }
+}
+
+/* ============================================================
+   Mobile (<lg, <=1023px) reference alignment: body background
+   (pure white light / #131924 dark) and Roboto. Desktop (lg+)
+   keeps its existing --bg values and typography above.
+   ============================================================ */
+@media (max-width: 1023px) {
+  :root {
+    --bg: #ffffff;
+  }
+  [data-theme="dark"] {
+    --bg: #131924;
+  }
+  body {
+    background-color: #ffffff;
+    font-family: "Roboto", system-ui, arial, sans-serif;
+  }
+  [data-theme="dark"] body {
+    background-color: #131924;
+  }
+}

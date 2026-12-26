@@ -1,0 +1,4 @@
+ChaneelSwap changes 2026-12-24 (YouTube auto-detect + email)
+1. NEW app/api/youtube/channel/route.ts — server route, reads YOUTUBE_API_KEY, accepts channel URL/@handle/UC id, returns title/subs/total views/videos/avatar. 503 not_configured when key missing.
+2. components/SellFlow.tsx — SellChannelFlow: channel URL onBlur auto-detects, fills channelName/subscribers/artworkUrl/totalViews/creationDate, shows detected line, manual edit kept.
+3. lib/server/email.ts — sends via Resend when RESEND_API_KEY set; EMAIL_FROM optional, defaults to ChaneelSwap <onboarding@resend.dev> until domain verified.
