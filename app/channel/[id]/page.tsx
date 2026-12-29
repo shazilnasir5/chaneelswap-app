@@ -9,7 +9,7 @@ import { useStore } from "@/lib/store";
 import { useAuth } from "@/components/AuthProvider";
 import { useToast } from "@/components/Toast";
 import ChannelArt from "@/components/ChannelArt";
-import ChannelCard from "@/components/ChannelCard";
+import ChannelCard, { MonetizedIcon } from "@/components/ChannelCard";
 import FaqAccordion from "@/components/FaqAccordion";
 import {
   calculateFee,
@@ -187,7 +187,15 @@ export default function ChannelDetailPage({ params }: { params: { id: string } }
     { label: "Content Type", mobileLabel: "Type", value: contentTypeLabel },
     { label: "Language", value: l.language },
     { label: "Country", value: l.country },
-    { label: "Monetized", value: l.monetized ? "Yes" : "No" },
+    {
+      label: "Monetized",
+      value: (
+        <span className="inline-flex items-center gap-1.5">
+          <MonetizedIcon monetized={l.monetized} />
+          {l.monetized ? "Yes" : "No"}
+        </span>
+      ),
+    },
   ];
   const generalRight: { label: string; mobileLabel?: string; value: React.ReactNode }[] = [
     { label: "Gender of viewers", mobileLabel: "Gender", value: "—" },

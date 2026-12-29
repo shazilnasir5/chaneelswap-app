@@ -39,6 +39,29 @@ function isActive(until?: string | null): boolean {
 }
 
 /**
+ * Monetization mark like the reference: a small round badge next to the
+ * category pill — green circle with $ when monetized, grey circle with a
+ * slashed $ when not. Icon only, no text pill.
+ */
+export function MonetizedIcon({ monetized, className = "" }: { monetized: boolean; className?: string }) {
+  return (
+    <span
+      role="img"
+      aria-label={monetized ? "Monetized" : "Non-monetized"}
+      title={monetized ? "Monetized" : "Non-monetized"}
+      className={`relative inline-flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full text-[11px] font-extrabold leading-none text-white shadow-sm sm:h-[22px] sm:w-[22px] sm:text-xs ${
+        monetized ? "bg-[#12B605]" : "bg-[#5B6472]"
+      } ${className}`}
+    >
+      $
+      {!monetized && (
+        <span aria-hidden className="absolute left-1/2 top-1/2 h-[2px] w-[130%] -translate-x-1/2 -translate-y-1/2 -rotate-45 rounded bg-white/90" />
+      )}
+    </span>
+  );
+}
+
+/**
  * YouTube/Google avatar URLs carry a size token (=s88, =s176, ...).
  * Ask for a large version so the logo stays sharp on the card instead
  * of a small image stretched blurry.
@@ -152,15 +175,7 @@ export default function ChannelCard({ listing }: { listing: ListingView }) {
               <span className="inline-flex max-w-[92px] items-center truncate rounded bg-black/45 px-1.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm sm:max-w-none sm:rounded-md sm:px-2 sm:py-0.5 sm:text-[11px]">
                 {listing.niche}
               </span>
-              {listing.monetized ? (
-                <span className="inline-flex h-[18px] w-[18px] items-center justify-center rounded-full bg-[#12B605] text-[10px] font-extrabold text-white sm:h-auto sm:w-auto sm:rounded-md sm:bg-[#16311A]/90 sm:px-2 sm:py-0.5 sm:text-[11px] sm:text-[#5FD655]">
-                  $<span className="hidden sm:inline">&nbsp;Monetized</span>
-                </span>
-              ) : (
-                <span className="inline-flex h-[18px] w-[18px] items-center justify-center rounded-full bg-black/55 text-[10px] font-extrabold text-white/70 line-through backdrop-blur-sm sm:h-auto sm:w-auto sm:rounded-md sm:bg-black/45 sm:px-2 sm:py-0.5 sm:text-[11px] sm:font-semibold sm:no-underline">
-                  $<span className="hidden sm:inline">&nbsp;Non-monetized</span>
-                </span>
-              )}
+              <MonetizedIcon monetized={listing.monetized} />
               {goodPrice && (
                 <span className="inline-flex items-center rounded bg-[#FFEFCC] px-1.5 py-0.5 text-[10px] font-bold text-[#B54708] sm:rounded-md sm:px-2 sm:py-0.5 sm:text-[11px]">
                   Good price
