@@ -156,7 +156,7 @@ export default function MarketplaceGrid({
           </div>
         )
       ) : (
-        <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 md:gap-6 lg:mt-[36px] lg:grid-cols-4 lg:gap-[21px]">
+        <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3 md:gap-6 lg:mt-[36px] lg:grid-cols-4 lg:gap-[21px]">
           {shown.map((l) => (
             <ChannelCard key={l.id} listing={l} />
           ))}

@@ -109,7 +109,7 @@ export default function ChannelCard({ listing }: { listing: ListingView }) {
               <img
                 src={listing.artworkUrl}
                 alt={`${listing.channelName} logo`}
-                className="absolute left-2.5 top-2.5 h-12 w-12 rounded-xl bg-white/90 object-contain p-0.5 shadow-lg ring-1 ring-white/60 sm:hidden"
+                className="absolute left-1.5 top-1.5 h-8 w-8 rounded-lg bg-white/90 object-contain p-0.5 shadow-lg ring-1 ring-white/60 sm:hidden"
                 loading="lazy"
               />
               <div className="absolute inset-0 hidden items-center justify-center pb-16 sm:flex">
@@ -132,7 +132,7 @@ export default function ChannelCard({ listing }: { listing: ListingView }) {
           <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t sm:h-2/3 from-black/85 via-black/40 to-transparent" />
 
           {recommended && (
-            <span className="badge-recommended absolute right-2 top-2 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide shadow sm:right-3 sm:top-3 sm:rounded-full sm:px-2.5 sm:py-1 sm:text-xs">
+            <span className="badge-recommended absolute right-1.5 top-1.5 inline-flex items-center gap-0.5 rounded-md px-1 py-0.5 text-[7px] font-extrabold uppercase tracking-wide shadow sm:right-3 sm:top-3 sm:gap-1 sm:rounded-full sm:px-2.5 sm:py-1 sm:text-xs">
               <svg className="h-3 w-3 sm:h-3.5 sm:w-3.5" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
               </svg>
@@ -150,58 +150,58 @@ export default function ChannelCard({ listing }: { listing: ListingView }) {
             </span>
           )}
 
-          <div className="absolute inset-x-0 bottom-0 p-2.5 sm:p-3.5">
-            <div className="flex flex-wrap items-center gap-1 sm:gap-1.5">
+          <div className="absolute inset-x-0 bottom-0 p-1.5 sm:p-3.5">
+            <div className="flex flex-wrap items-center gap-0.5 sm:gap-1.5">
               {instant && (
-                <span className="badge-instant inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-bold sm:px-2 sm:text-[11px]">
+                <span className="badge-instant inline-flex items-center gap-0.5 rounded px-1 py-px text-[8px] font-bold sm:gap-1 sm:rounded-md sm:px-2 sm:py-0.5 sm:text-[11px]">
                   <svg className="h-3 w-3" fill="currentColor" viewBox="0 0 24 24"><path d="M13 2L4.5 13.5H11L9.5 22 19 10h-6.5L13 2z" /></svg>
                   Instant
                 </span>
               )}
-              <span className="inline-flex max-w-[110px] items-center truncate rounded-md bg-black/45 px-1.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm sm:max-w-none sm:px-2 sm:text-[11px]">
+              <span className="inline-flex max-w-[58px] items-center truncate rounded bg-black/45 px-1 py-px text-[8px] font-semibold text-white backdrop-blur-sm sm:max-w-none sm:rounded-md sm:px-2 sm:py-0.5 sm:text-[11px]">
                 {listing.niche}
               </span>
               {listing.monetized ? (
-                <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#12B605] text-[11px] font-extrabold text-white sm:h-auto sm:w-auto sm:rounded-md sm:bg-[#16311A]/90 sm:px-2 sm:py-0.5 sm:text-[#5FD655]">
+                <span className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#12B605] text-[8px] font-extrabold text-white sm:h-auto sm:w-auto sm:rounded-md sm:bg-[#16311A]/90 sm:px-2 sm:py-0.5 sm:text-[11px] sm:text-[#5FD655]">
                   $<span className="hidden sm:inline">&nbsp;Monetized</span>
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-0.5 rounded-md bg-black/45 px-1.5 py-0.5 text-[10px] font-semibold text-white/85 backdrop-blur-sm sm:px-2 sm:text-[11px]">
-                  $ Non-monetized
+                <span className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full bg-black/55 text-[8px] font-extrabold text-white/70 line-through backdrop-blur-sm sm:h-auto sm:w-auto sm:rounded-md sm:bg-black/45 sm:px-2 sm:py-0.5 sm:text-[11px] sm:font-semibold sm:no-underline">
+                  $<span className="hidden sm:inline">&nbsp;Non-monetized</span>
                 </span>
               )}
               {goodPrice && (
-                <span className="inline-flex items-center rounded-md bg-[#FFEFCC] px-1.5 py-0.5 text-[10px] font-bold text-[#B54708] sm:px-2 sm:text-[11px]">
+                <span className="inline-flex items-center rounded bg-[#FFEFCC] px-1 py-px text-[8px] font-bold text-[#B54708] sm:rounded-md sm:px-2 sm:py-0.5 sm:text-[11px]">
                   Good price
                 </span>
               )}
               {listing.verified && <VerifiedPill />}
             </div>
-            <h3 className="mt-1.5 truncate text-[14px] font-bold leading-tight sm:text-lg text-white drop-shadow sm:text-lg">{listing.channelName}</h3>
+            <h3 className="mt-1 truncate text-[11px] font-bold leading-tight text-white drop-shadow sm:mt-1.5 sm:text-lg">{listing.channelName}</h3>
           </div>
         </div>
       </Link>
 
-      <div className="flex flex-1 flex-col px-2.5 pb-2.5 pt-2 sm:p-3.5">
+      <div className="flex flex-1 flex-col px-1.5 pb-1.5 pt-1.5 sm:p-3.5">
         <div className="flex items-stretch">
-          <div className="pr-2 sm:pr-3">
-            <div className="stat-label !text-[9px] sm:!text-[11px]">Subs</div>
-            <div className="text-[13px] font-bold text-app-text sm:text-[15px]">{formatSubs(listing.subscribers)}</div>
+          <div className="pr-1.5 sm:pr-3">
+            <div className="stat-label !text-[8px] sm:!text-[11px]">Subs</div>
+            <div className="text-[11px] font-bold text-app-text sm:text-[15px]">{formatSubs(listing.subscribers)}</div>
           </div>
-          <div className="border-l border-app-border px-2 sm:px-3">
-            <div className="stat-label !text-[9px] sm:!text-[11px]">Lang</div>
-            <div className="text-[13px] font-bold text-app-text sm:text-[15px]">{langCode(listing.language)}</div>
+          <div className="border-l border-app-border px-1.5 sm:px-3">
+            <div className="stat-label !text-[8px] sm:!text-[11px]">Lang</div>
+            <div className="text-[11px] font-bold text-app-text sm:text-[15px]">{langCode(listing.language)}</div>
           </div>
           {listing.monthlyRevenue > 0 && (
-            <div className="border-l border-app-border px-2 sm:px-3">
-              <div className="stat-label !text-[9px] sm:!text-[11px]">$/mo</div>
-              <div className="text-[13px] font-bold text-app-text sm:text-[15px]">{listing.monthlyRevenue.toLocaleString()}</div>
+            <div className="border-l border-app-border px-1.5 sm:px-3">
+              <div className="stat-label !text-[8px] sm:!text-[11px]">$/mo</div>
+              <div className="text-[11px] font-bold text-app-text sm:text-[15px]">{listing.monthlyRevenue.toLocaleString()}</div>
             </div>
           )}
         </div>
 
-        <div className="mt-2 flex gap-1.5 sm:mt-3.5 sm:gap-2">
-          <button onClick={onBuy} className="btn-primary h-8 w-[115px] shrink-0 !rounded-lg !px-1 !py-0 !text-[12px] sm:h-auto sm:w-auto sm:flex-1 sm:!rounded-[10px] sm:!px-2 sm:!py-2.5 sm:!text-sm">
+        <div className="mt-1.5 flex gap-1 sm:mt-3.5 sm:gap-2">
+          <button onClick={onBuy} className="btn-primary h-7 min-w-0 flex-1 whitespace-nowrap !rounded-md !px-0.5 !py-0 !text-[10px] sm:h-auto sm:!rounded-[10px] sm:!px-2 sm:!py-2.5 sm:!text-sm">
             {instant && (
               <svg className="h-3.5 w-3.5 sm:h-4 sm:w-4" fill="currentColor" viewBox="0 0 24 24"><path d="M13 2L4.5 13.5H11L9.5 22 19 10h-6.5L13 2z" /></svg>
             )}
@@ -210,9 +210,9 @@ export default function ChannelCard({ listing }: { listing: ListingView }) {
           <button
             onClick={onHeart}
             aria-label={isFav ? "Remove from favourites" : "Add to favourites"}
-            className={`heart-btn h-8 w-8 !rounded-lg sm:h-[42px] sm:w-[42px] sm:!rounded-[10px] ${isFav ? "active" : ""}`}
+            className={`heart-btn h-7 w-7 shrink-0 !rounded-md sm:h-[42px] sm:w-[42px] sm:!rounded-[10px] ${isFav ? "active" : ""}`}
           >
-            <svg className="h-4 w-4 sm:h-5 sm:w-5" fill={isFav ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+            <svg className="h-3.5 w-3.5 sm:h-5 sm:w-5" fill={isFav ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M4.3 6.3a4.5 4.5 0 016.4 0l1.3 1.3 1.3-1.3a4.5 4.5 0 116.4 6.4L12 20.4l-7.7-7.7a4.5 4.5 0 010-6.4z" />
             </svg>
           </button>

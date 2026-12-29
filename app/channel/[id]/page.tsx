@@ -480,7 +480,7 @@ export default function ChannelDetailPage({ params }: { params: { id: string } }
           <div className="hidden pt-2 dv:block">
             <h2 className="text-[20px] font-semibold leading-[20px] tracking-tight text-app-text dv:text-[21.19px] dv:leading-[21px]">Other channels from this Seller</h2>
             {showSellerOthers && (
-              <div className="mt-3 grid grid-cols-2 gap-3">
+              <div className="mt-3 grid grid-cols-3 gap-2 sm:gap-3">
                 {otherFromSeller.slice(0, 4).map((o) => (
                   <ChannelCard key={o.id} listing={o} />
                 ))}
@@ -490,7 +490,7 @@ export default function ChannelDetailPage({ params }: { params: { id: string } }
           {fallbackOthers.length > 0 && (
             <div className="hidden pt-2">
               <h2 className="text-xl font-semibold tracking-tight text-app-text">Other channels you may like</h2>
-              <div className="mt-3 grid grid-cols-2 gap-3">
+              <div className="mt-3 grid grid-cols-3 gap-2 sm:gap-3">
                 {fallbackOthers.map((o) => (
                   <ChannelCard key={o.id} listing={o} />
                 ))}
