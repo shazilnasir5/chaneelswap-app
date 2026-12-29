@@ -463,7 +463,7 @@ export default function SellerProfilePage({ params }: { params: { name: string }
               listings.length === 0 ? (
                 <p className="text-[15px] text-app-muted">No listings found.</p>
               ) : (
-                <div className="grid grid-cols-3 gap-2 sm:gap-4 xl:grid-cols-3 2xl:grid-cols-4">
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 xl:grid-cols-3 2xl:grid-cols-4">
                   {listings.map((l) => (
                     <ChannelCard key={l.id} listing={l} />
                   ))}
@@ -472,7 +472,7 @@ export default function SellerProfilePage({ params }: { params: { name: string }
             ) : services.length === 0 ? (
               <p className="text-[15px] text-app-muted">No listings found.</p>
             ) : (
-              <div className="grid grid-cols-3 gap-2 sm:gap-4 xl:grid-cols-3 2xl:grid-cols-4">
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 xl:grid-cols-3 2xl:grid-cols-4">
                 {services.map((s) => (
                   <ServiceCard key={s.id} service={s} />
                 ))}

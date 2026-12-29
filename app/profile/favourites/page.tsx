@@ -47,7 +47,7 @@ export default function FavouritesPage() {
           {listings.length > 0 && (
             <section>
               <h2 className="text-[17px] font-bold text-app-text">Channels</h2>
-              <div className="mt-3 grid grid-cols-3 gap-2 sm:gap-3 md:grid-cols-3">
+              <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-3">
                 {listings.map((l) => (
                   <ChannelCard key={l.id} listing={l} />
                 ))}
