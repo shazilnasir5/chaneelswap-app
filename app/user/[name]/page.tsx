@@ -7,12 +7,11 @@ import { useStore } from "@/lib/store";
 import { useAuth } from "@/components/AuthProvider";
 import { useToast } from "@/components/Toast";
 import ChannelCard from "@/components/ChannelCard";
-import { formatResponseTime, sortListings } from "@/lib/config";
+import { sortListings } from "@/lib/config";
 import {
   Breadcrumb,
   Stars,
   fmtDate,
-  fmtNum,
   sellerBadges,
   sellerRating,
   sellerSlug,
@@ -23,7 +22,72 @@ import { ServiceCard } from "../../services/card";
 import { VerifiedSeal } from "@/components/VerifiedSeal";
 import ThemedSelect from "../../../components/ThemedSelect";
 
-type Tab = "listings" | "services" | "reviews";
+type Tab = "channels" | "services";
+type SortKey = "featured" | "newest" | "price-asc" | "price-desc" | "subs";
+type Monetization = "all" | "monetized" | "non-monetized";
+
+interface ListingFilters {
+  category: string;
+  minPrice: string;
+  maxPrice: string;
+  sort: SortKey;
+  monetization: Monetization;
+}
+
+const EMPTY_FILTERS: ListingFilters = {
+  category: "all",
+  minPrice: "",
+  maxPrice: "",
+  sort: "featured",
+  monetization: "all",
+};
+
+function timeAgo(iso?: string): string {
+  if (!iso) return "";
+  const ms = Date.now() - new Date(iso).getTime();
+  if (!Number.isFinite(ms) || ms < 0) return "";
+  const mins = Math.floor(ms / 60000);
+  if (mins < 60) return mins <= 1 ? "just now" : `${mins} min ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return hours === 1 ? "1 hour ago" : `${hours} hours ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 30) return days === 1 ? "1 day ago" : `${days} days ago`;
+  const months = Math.floor(days / 30);
+  if (months < 12) return months === 1 ? "1 month ago" : `${months} months ago`;
+  const years = Math.floor(months / 12);
+  return years === 1 ? "1 year ago" : `${years} years ago`;
+}
+
+/** Bigger profile stars, like the reference profile header. */
+function ProfileStars({ value }: { value: number }) {
+  const full = Math.round(Math.max(0, Math.min(5, value)));
+  return (
+    <span className="inline-flex items-center gap-1" aria-label={`${value} out of 5 stars`}>
+      {[1, 2, 3, 4, 5].map((i) => (
+        <svg
+          key={i}
+          viewBox="0 0 20 20"
+          className={`h-6 w-6 ${i <= full ? "star" : "text-app-muted/50"}`}
+          fill="currentColor"
+          aria-hidden
+        >
+          <path d="M10 1.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.5 7.7l5.9-.9L10 1.5z" />
+        </svg>
+      ))}
+    </span>
+  );
+}
+
+function SlidersIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+      <path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1" />
+      <circle cx="15" cy="7" r="2" />
+      <circle cx="9" cy="12" r="2" />
+      <circle cx="17" cy="17" r="2" />
+    </svg>
+  );
+}
 
 export default function SellerProfilePage({ params }: { params: { name: string } }) {
   const store = useStore();
@@ -31,9 +95,11 @@ export default function SellerProfilePage({ params }: { params: { name: string }
   const { openAuth } = useAuth();
   const toast = useToast();
   const router = useRouter();
-  const [tab, setTab] = useState<Tab>("listings");
-  const [listingQuery, setListingQuery] = useState("");
-  const [listingSort, setListingSort] = useState<"featured" | "newest" | "price-asc" | "price-desc" | "subs">("featured");
+  const [tab, setTab] = useState<Tab>("channels");
+  const [query, setQuery] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [draft, setDraft] = useState<ListingFilters>(EMPTY_FILTERS);
+  const [applied, setApplied] = useState<ListingFilters>(EMPTY_FILTERS);
 
   const seller = useMemo(() => {
     const target = slugify(decodeURIComponent(params.name));
@@ -43,11 +109,32 @@ export default function SellerProfilePage({ params }: { params: { name: string }
     );
   }, [db.users, params.name]);
 
+  const liveListings = useMemo(
+    () => (seller ? db.listings.filter((l) => l.sellerId === seller.id && l.status === "live") : []),
+    [db.listings, seller]
+  );
+
+  const allServices = useMemo(
+    () => (seller ? getServiceList(db).filter((s) => s.sellerId === seller.id) : []),
+    [db, seller]
+  );
+
+  const categories = useMemo(() => {
+    const source = tab === "channels" ? liveListings.map((l) => l.niche) : allServices.map((s) => s.category);
+    return Array.from(new Set(source.filter(Boolean))).sort((a, b) => a.localeCompare(b));
+  }, [tab, liveListings, allServices]);
+
   const listings = useMemo(() => {
-    if (!seller) return [];
-    let rows = db.listings.filter((l) => l.sellerId === seller.id && l.status === "live");
-    if (listingQuery) rows = rows.filter((l) => l.channelName.toLowerCase().includes(listingQuery.toLowerCase()));
-    switch (listingSort) {
+    let rows = liveListings;
+    if (query) rows = rows.filter((l) => l.channelName.toLowerCase().includes(query.toLowerCase()));
+    if (applied.category !== "all") rows = rows.filter((l) => l.niche === applied.category);
+    if (applied.monetization === "monetized") rows = rows.filter((l) => l.monetized);
+    if (applied.monetization === "non-monetized") rows = rows.filter((l) => !l.monetized);
+    const min = parseFloat(applied.minPrice);
+    const max = parseFloat(applied.maxPrice);
+    if (Number.isFinite(min)) rows = rows.filter((l) => l.price >= min);
+    if (Number.isFinite(max)) rows = rows.filter((l) => l.price <= max);
+    switch (applied.sort) {
       case "price-asc": rows = [...rows].sort((a, b) => a.price - b.price); break;
       case "price-desc": rows = [...rows].sort((a, b) => b.price - a.price); break;
       case "subs": rows = [...rows].sort((a, b) => b.subscribers - a.subscribers); break;
@@ -55,12 +142,24 @@ export default function SellerProfilePage({ params }: { params: { name: string }
       default: rows = sortListings(rows);
     }
     return rows;
-  }, [db.listings, seller, listingQuery, listingSort]);
+  }, [liveListings, query, applied]);
 
   const services = useMemo(() => {
-    if (!seller) return [];
-    return getServiceList(db).filter((s) => s.sellerId === seller.id);
-  }, [db, seller]);
+    let rows = allServices;
+    if (query) rows = rows.filter((s) => s.title.toLowerCase().includes(query.toLowerCase()));
+    if (applied.category !== "all") rows = rows.filter((s) => s.category === applied.category);
+    const min = parseFloat(applied.minPrice);
+    const max = parseFloat(applied.maxPrice);
+    if (Number.isFinite(min)) rows = rows.filter((s) => s.price >= min);
+    if (Number.isFinite(max)) rows = rows.filter((s) => s.price <= max);
+    switch (applied.sort) {
+      case "price-asc": rows = [...rows].sort((a, b) => a.price - b.price); break;
+      case "price-desc": rows = [...rows].sort((a, b) => b.price - a.price); break;
+      case "newest": rows = [...rows].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt)); break;
+      default: break;
+    }
+    return rows;
+  }, [allServices, query, applied]);
 
   const reviews = useMemo(() => (seller ? reviewsFor("seller", seller.id) : []), [seller, db.reviews]);
 
@@ -79,9 +178,13 @@ export default function SellerProfilePage({ params }: { params: { name: string }
   const rating = sellerRating(db, seller);
   const badges = sellerBadges(seller);
   const joinedYear = new Date(seller.memberSince).getUTCFullYear();
-  const relativeActive = seller.online
-    ? "Online now"
-    : `Active ${fmtDate(seller.lastActive)}`;
+  const lastSeen = seller.online ? "Online now" : timeAgo(seller.lastActive);
+  const filtersActive =
+    applied.category !== "all" ||
+    applied.minPrice !== "" ||
+    applied.maxPrice !== "" ||
+    applied.sort !== "featured" ||
+    applied.monetization !== "all";
 
   function handleTextUser() {
     if (!user) {
@@ -93,7 +196,7 @@ export default function SellerProfilePage({ params }: { params: { name: string }
       toast("This is your own profile", "info");
       return;
     }
-    const first = listings[0];
+    const first = liveListings[0];
     if (!first) {
       toast("This seller has no live listings to start a deal from.", "info");
       return;
@@ -109,233 +212,300 @@ export default function SellerProfilePage({ params }: { params: { name: string }
     if (deal) router.push(`/chats/${deal.id}`);
     else toast("Could not open the deal chat. Please try again.", "error");
   }
-  const allListings = db.listings.filter((l) => l.sellerId === seller.id);
 
-  const tiles: { label: string; value: string }[] = [
-    { label: "Deals closed", value: fmtNum(seller.dealsClosed) },
-    { label: "Channels sold", value: fmtNum(seller.channelsSold) },
-    { label: "Services sold", value: fmtNum(seller.servicesSold) },
-    { label: "Reviews", value: fmtNum(rating.count) },
-    { label: "Member since", value: fmtDate(seller.memberSince) },
-    { label: "Avg. response", value: formatResponseTime(seller.avgResponseHours) },
-    { label: "On-time delivery", value: `${seller.onTimeDelivery}%` },
-    { label: "Last active", value: seller.online ? "Online now" : fmtDate(seller.lastActive) },
-  ];
+  function switchTab(next: Tab) {
+    setTab(next);
+    setQuery("");
+    setDraft(EMPTY_FILTERS);
+    setApplied(EMPTY_FILTERS);
+  }
+
+  const tabButton = (key: Tab, label: string, count: number) => (
+    <button
+      key={key}
+      type="button"
+      role="tab"
+      aria-selected={tab === key}
+      onClick={() => switchTab(key)}
+      className={`inline-flex items-center gap-2.5 rounded-xl border px-4 py-2.5 text-[15px] transition ${
+        tab === key
+          ? "border-[var(--selected-border)] bg-[var(--selected-bg)] font-bold text-app-text"
+          : "border-app-border bg-app-surface font-medium text-app-muted hover:border-app-accent hover:text-app-text"
+      }`}
+    >
+      {label}
+      <span
+        className={`inline-flex min-w-[28px] items-center justify-center rounded-full px-2 py-0.5 text-sm font-bold ${
+          tab === key ? "bg-[#2952FF] text-white" : "bg-app-secondaryBg text-app-accentText"
+        }`}
+      >
+        {count}
+      </span>
+    </button>
+  );
 
   return (
-    <div className="mx-auto max-w-site px-4 py-5 sm:px-6 sm:py-8">
+    <div className="mx-auto max-w-[1500px] px-4 pb-14 pt-5 sm:px-6 dv:pt-7">
       <Breadcrumb items={[{ label: "Home", href: "/" }, { label: seller.name }]} />
 
-      {/* Header card */}
-      <div className="mt-6">
-        <div className="flex items-center gap-4">
-          <div className="relative shrink-0">
-            <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-brand-gradient text-3xl font-extrabold text-white sm:h-24 sm:w-24 sm:text-4xl">
-              {seller.avatarUrl ? <img src={seller.avatarUrl} alt={`${seller.name} profile`} className="h-full w-full object-contain" /> : seller.name.charAt(0).toUpperCase()}
-            </div>
-            <span className={`absolute bottom-1 right-1 h-4 w-4 rounded-full border-[3px] border-app-surface ${seller.online ? "bg-app-live" : "bg-app-muted"}`} title={seller.online ? "Online" : "Offline"} />
-          </div>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h1 className="text-[26px] font-bold tracking-tight text-app-text sm:text-3xl">{seller.name}</h1>
-              {seller.kycStatus === "approved" && (
-                <VerifiedSeal className="h-6 w-6" label="ID verified" />
-              )}
-              {seller.online ? (
-                <span className="inline-flex items-center gap-1.5 font-semibold text-green-500"><span className="h-2.5 w-2.5 rounded-full bg-green-500" /> Online</span>
+      <div className="mt-8 flex flex-col dv:mt-10 dv:grid dv:grid-cols-[minmax(340px,420px)_minmax(0,1fr)] dv:gap-x-[35px] xl:grid-cols-[460px_minmax(0,1fr)]">
+        {/* ---------- Left: profile ---------- */}
+        <section className="order-1 dv:col-start-1 dv:row-start-1" aria-label="Seller profile">
+          <div className="flex items-center gap-4 dv:block">
+            <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-gradient text-3xl font-extrabold text-white sm:h-24 sm:w-24 sm:text-4xl dv:h-40 dv:w-40 dv:text-6xl">
+              {seller.avatarUrl ? (
+                <img src={seller.avatarUrl} alt={`${seller.name} profile`} className="h-full w-full object-cover" />
               ) : (
-                <span className="text-sm text-app-muted">Offline</span>
+                seller.name.charAt(0).toUpperCase()
               )}
             </div>
-            <div className="mt-1 flex flex-wrap items-center gap-2">
-              <Stars value={rating.score} className="text-base" />
-              <span className="font-bold text-app-text">{rating.score > 0 ? rating.score.toFixed(1) : "New"}</span>
-              <span className="text-app-muted">({rating.count})</span>
-              <span className="text-sm text-app-muted">· {seller.country || "Country not set"} · Since {joinedYear || "2026"} · {relativeActive}</span>
+            <div className="min-w-0 dv:mt-6">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <h1 className="text-[24px] font-bold leading-tight tracking-tight text-app-text dv:text-[28px]">
+                  {seller.name}
+                </h1>
+                {seller.kycStatus === "approved" && <VerifiedSeal className="h-6 w-6" label="ID verified" />}
+                {lastSeen && (
+                  <span className="inline-flex items-center gap-1.5 text-[15px] font-medium text-app-muted">
+                    <span className={`h-2.5 w-2.5 rounded-full ${seller.online ? "bg-green-500" : "bg-app-muted/60"}`} />
+                    {lastSeen}
+                  </span>
+                )}
+              </div>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <ProfileStars value={rating.score} />
+                <span className="text-[17px] font-semibold text-[#fe9a00]">{rating.score.toFixed(1)}</span>
+                <span className="text-[15px] text-app-muted">({rating.count})</span>
+              </div>
             </div>
           </div>
-        </div>
 
-        {badges.length > 0 && (
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-5 flex flex-wrap gap-2">
+            {Number.isFinite(joinedYear) && joinedYear > 2000 && (
+              <span className="rounded-lg bg-app-secondaryBg px-3.5 py-2 text-[15px] font-semibold text-app-accentText">
+                Since {joinedYear}
+              </span>
+            )}
             {badges.map((b) => (
-              <span key={b.label} className="inline-flex items-center gap-1.5 rounded-lg bg-app-secondaryBg px-3 py-1.5 text-sm font-semibold text-app-accentText">{/verified/i.test(b.label) && <VerifiedSeal className="h-4 w-4" />}{b.label}</span>
+              <span
+                key={b.label}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-app-secondaryBg px-3.5 py-2 text-[15px] font-semibold text-app-accentText"
+              >
+                {/verified/i.test(b.label) && <VerifiedSeal className="h-4 w-4" />}
+                {b.label}
+              </span>
             ))}
           </div>
-        )}
 
-        {seller.description && (
-          <div className="card mt-4 p-5 max-lg:border-0 max-lg:bg-transparent max-lg:p-0 max-lg:shadow-none">
-            <p className="whitespace-pre-line text-[15px] leading-7 text-app-text/90">{seller.description}</p>
-          </div>
-        )}
-
-        <button type="button" onClick={handleTextUser} className="btn-primary mt-4 w-full !rounded-xl !py-3.5 !text-base sm:w-auto sm:!px-10">
-          Text User
-        </button>
-
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {tiles.map((t) => (
-            <div key={t.label} className="rounded-xl bg-app-surface2 px-4 py-3">
-              <div className="text-lg font-extrabold text-app-text">{t.value}</div>
-              <div className="stat-label mt-0.5">{t.label}</div>
+          {seller.description && (
+            <div className="card mt-5 p-5">
+              <p className="whitespace-pre-line text-[15px] leading-7 text-app-text/90">{seller.description}</p>
             </div>
-          ))}
-        </div>
-      </div>
+          )}
 
-      {/* Tabs */}
-      <h2 className="mt-10 text-[26px] font-bold tracking-tight text-app-text">My Listing</h2>
-      <div className="mt-4 flex flex-wrap gap-2" role="tablist" aria-label="Seller content">
-        {(
-          [
-            { key: "listings", label: `Channels ${listings.length}` },
-            { key: "services", label: `Services ${services.length}` },
-            { key: "reviews", label: `Reviews ${reviews.length}` },
-          ] as { key: Tab; label: string }[]
-        ).map((t) => (
           <button
-            key={t.key}
             type="button"
-            role="tab"
-            aria-selected={tab === t.key}
-            onClick={() => setTab(t.key)}
-            className={`rounded-xl px-5 py-2.5 text-[15px] font-semibold transition ${tab === t.key ? "border border-[var(--selected-border)] bg-[var(--selected-bg)] text-[var(--selected-text)] dark:border-transparent dark:bg-[#2952FF] dark:text-white" : "border border-app-border bg-app-surface text-app-text hover:border-app-accent"}`}
+            onClick={handleTextUser}
+            className="btn-primary mt-6 h-11 w-full !rounded-xl !text-[15px]"
           >
-            {t.label}
+            Text User
           </button>
-        ))}
-      </div>
+        </section>
 
-      {tab === "listings" && (
-        <div className="mt-5">
-          <div className="flex flex-wrap items-center gap-2.5">
+        {/* ---------- Right: listings ---------- */}
+        <section className="order-2 mt-10 min-w-0 dv:col-start-2 dv:row-span-2 dv:row-start-1 dv:mt-0" aria-label="Seller listings">
+          <h2 className="text-[28px] font-bold tracking-tight text-app-text">My Listing</h2>
+
+          <div className="mt-4 flex flex-wrap items-center gap-2.5" role="tablist" aria-label="Seller content">
+            {tabButton("channels", "Channels", liveListings.length)}
+            {tabButton("services", "Services", allServices.length)}
             <input
-              className="input !w-auto flex-1 !py-2 sm:max-w-xs"
+              className="input order-3 min-w-[180px] flex-1 !rounded-xl !py-2.5 dv:order-none"
               placeholder="Search listing"
-              value={listingQuery}
-              onChange={(e) => setListingQuery(e.target.value)}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
               aria-label="Search listings"
             />
-            <ThemedSelect className="btn-secondary !w-auto cursor-pointer appearance-none !py-2.5" value={listingSort} onChange={(e) => setListingSort(e.target.value as typeof listingSort)} aria-label="Sort listings">
-              <option value="featured">⚙ Filters · Featured</option>
-              <option value="newest">Newest first</option>
-              <option value="price-asc">Price: low to high</option>
-              <option value="price-desc">Price: high to low</option>
-              <option value="subs">Most subscribers</option>
-            </ThemedSelect>
-            <span className="text-sm text-app-muted">{allListings.length} total listing{allListings.length === 1 ? "" : "s"}</span>
+            <button
+              type="button"
+              onClick={() => setFiltersOpen((v) => !v)}
+              aria-expanded={filtersOpen}
+              className="btn-secondary order-4 !rounded-xl !py-2.5 !text-[15px] dv:order-none"
+            >
+              <SlidersIcon />
+              Filters
+            </button>
           </div>
-          <div className="mt-5">
-            {listings.length === 0 ? (
-              listingQuery ? (
-                <div className="card p-10 text-center">
-                  <p className="font-semibold text-app-text">No channels match your search</p>
-                  <p className="mt-1 text-sm text-app-muted">Try a different channel name.</p>
-                  <button type="button" className="btn-secondary mt-4" onClick={() => setListingQuery("")}>
-                    Clear search
+
+          {filtersOpen && (
+            <div className="card mt-4 p-5">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <label className="block">
+                  <span className="label">Category</span>
+                  <ThemedSelect
+                    className="input cursor-pointer"
+                    value={draft.category}
+                    onChange={(e) => setDraft((d) => ({ ...d, category: e.target.value }))}
+                    aria-label="Category"
+                  >
+                    <option value="all">All categories</option>
+                    {categories.map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </ThemedSelect>
+                </label>
+                <label className="block">
+                  <span className="label">Min price</span>
+                  <input
+                    className="input"
+                    type="number"
+                    min="0"
+                    inputMode="decimal"
+                    placeholder="0"
+                    value={draft.minPrice}
+                    onChange={(e) => setDraft((d) => ({ ...d, minPrice: e.target.value }))}
+                    aria-label="Minimum price"
+                  />
+                </label>
+                <label className="block">
+                  <span className="label">Max price</span>
+                  <input
+                    className="input"
+                    type="number"
+                    min="0"
+                    inputMode="decimal"
+                    placeholder="Any"
+                    value={draft.maxPrice}
+                    onChange={(e) => setDraft((d) => ({ ...d, maxPrice: e.target.value }))}
+                    aria-label="Maximum price"
+                  />
+                </label>
+                <label className="block">
+                  <span className="label">Sort by</span>
+                  <ThemedSelect
+                    className="input cursor-pointer"
+                    value={draft.sort}
+                    onChange={(e) => setDraft((d) => ({ ...d, sort: e.target.value as SortKey }))}
+                    aria-label="Sort by"
+                  >
+                    <option value="featured">Featured</option>
+                    <option value="newest">Newest first</option>
+                    <option value="price-asc">Price: low to high</option>
+                    <option value="price-desc">Price: high to low</option>
+                    {tab === "channels" && <option value="subs">Most subscribers</option>}
+                  </ThemedSelect>
+                </label>
+                {tab === "channels" && (
+                  <label className="block">
+                    <span className="label">Monetization</span>
+                    <ThemedSelect
+                      className="input cursor-pointer"
+                      value={draft.monetization}
+                      onChange={(e) => setDraft((d) => ({ ...d, monetization: e.target.value as Monetization }))}
+                      aria-label="Monetization"
+                    >
+                      <option value="all">All</option>
+                      <option value="monetized">Monetized</option>
+                      <option value="non-monetized">Non-monetized</option>
+                    </ThemedSelect>
+                  </label>
+                )}
+              </div>
+              <div className="mt-5 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  className="btn-primary !rounded-xl !px-8 !py-3"
+                  onClick={() => {
+                    setApplied(draft);
+                    setFiltersOpen(false);
+                  }}
+                >
+                  Apply Filters
+                </button>
+                {filtersActive && (
+                  <button
+                    type="button"
+                    className="text-sm font-semibold text-app-accentText hover:underline"
+                    onClick={() => {
+                      setDraft(EMPTY_FILTERS);
+                      setApplied(EMPTY_FILTERS);
+                    }}
+                  >
+                    Clear filters
                   </button>
-                </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          <div className="mt-6">
+            {tab === "channels" ? (
+              listings.length === 0 ? (
+                <p className="text-[15px] text-app-muted">No listings found.</p>
               ) : (
-                <div className="card p-10 text-center">
-                  <p className="font-semibold text-app-text">No channels listed yet</p>
-                  <p className="mt-1 text-sm text-app-muted">This seller has no live channel listings right now.</p>
-                  <Link href="/listings" className="btn-primary mt-4">Browse all channels</Link>
-                </div>
-              )
-            ) : (
-              <>
-                <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3 2xl:grid-cols-4">
                   {listings.map((l) => (
                     <ChannelCard key={l.id} listing={l} />
                   ))}
                 </div>
-                {reviews.length > 0 && (
-                  <section className="mt-8">
-                    <h2 className="text-[22px] font-bold text-app-text">
-                      {rating.score.toFixed(1)} <Stars value={rating.score} /> <span className="ml-2 text-[15px] font-medium text-app-muted">{rating.count} reviews</span>
-                    </h2>
-                    <div className="mt-4 space-y-3">
-                      {reviews.slice(0, 6).map((r) => {
-                        const deal = r.dealId ? db.deals.find((d) => d.id === r.dealId) : undefined;
-                        const dealListing = deal?.listingId ? db.listings.find((l) => l.id === deal.listingId) : undefined;
-                        return (
-                          <article key={r.id} className="rounded-2xl border border-app-border bg-app-surface p-5">
-                            <div className="flex items-center gap-2">
-                              <Stars value={r.rating} />
-                              <span className="font-semibold text-app-accentText">{r.authorName}</span>
-                              <span className="ml-auto text-xs text-app-muted">{fmtDate(r.createdAt)}</span>
-                            </div>
-                            {deal && <p className="mt-2 text-sm text-app-muted">{dealListing?.channelName ?? "Completed deal"} · ${deal.price}</p>}
-                            {r.text && <p className="mt-2 text-[15px] leading-7 text-app-text/90">{r.text}</p>}
-                            {r.tags.length > 0 && (
-                              <div className="mt-3 flex flex-wrap gap-2">
-                                {r.tags.map((tag) => <span key={tag} className="rounded-full bg-app-surface2 px-3 py-1 text-xs text-app-muted">{tag}</span>)}
-                              </div>
-                            )}
-                          </article>
-                        );
-                      })}
-                    </div>
-                  </section>
-                )}
-              </>
+              )
+            ) : services.length === 0 ? (
+              <p className="text-[15px] text-app-muted">No listings found.</p>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                {services.map((s) => (
+                  <ServiceCard key={s.id} service={s} />
+                ))}
+              </div>
             )}
           </div>
-        </div>
-      )}
+        </section>
 
-      {tab === "services" && (
-        <div className="mt-5">
-          {services.length === 0 ? (
-            <div className="card p-10 text-center">
-              <p className="font-semibold text-app-text">No services yet</p>
-              <p className="mt-1 text-sm text-app-muted">This seller has not listed any services.</p>
-              <Link href="/services" className="btn-primary mt-4">Browse all services</Link>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {services.map((s) => (
-                <ServiceCard key={s.id} service={s} />
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+        {/* ---------- Left below profile (desktop) / after listings (mobile): reviews ---------- */}
+        <section className="order-3 mt-10 dv:col-start-1 dv:row-start-2 dv:mt-10" aria-label="Seller reviews">
+          <div className="flex flex-wrap items-center gap-2">
+            <Stars value={rating.score} />
+            <span className="font-semibold text-[#fe9a00]">{rating.score.toFixed(1)}</span>
+            <span className="text-[15px] text-app-muted">
+              {rating.count} review{rating.count === 1 ? "" : "s"}
+            </span>
+          </div>
 
-      {tab === "reviews" && (
-        <div className="mt-5 space-y-3">
           {reviews.length === 0 ? (
-            <div className="card p-10 text-center">
-              <p className="font-semibold text-app-text">No reviews yet</p>
-              <p className="mt-1 text-sm text-app-muted">Reviews appear here after completed deals with this seller.</p>
-            </div>
+            <p className="mt-3 text-[15px] text-app-muted">No reviews yet.</p>
           ) : (
-            reviews.map((r) => (
-              <article key={r.id} className="card p-5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-gradient text-sm font-bold text-white">
-                    {r.authorName.charAt(0).toUpperCase()}
-                  </span>
-                  <span className="font-semibold text-app-text">{r.authorName}</span>
-                  <Stars value={r.rating} />
-                  <span className="text-xs text-app-muted">{fmtDate(r.createdAt)}</span>
-                  <span className="badge chip-green">Verified deal</span>
-                </div>
-                {r.title && <h3 className="mt-2.5 font-semibold text-app-text">{r.title}</h3>}
-                <p className="mt-1 text-sm leading-6 text-app-text/90">{r.text}</p>
-                {r.tags.length > 0 && (
-                  <div className="mt-2.5 flex flex-wrap gap-1.5">
-                    {r.tags.map((t) => (
-                      <span key={t} className="chip tag-niche">{t}</span>
-                    ))}
-                  </div>
-                )}
-              </article>
-            ))
+            <div className="mt-4 space-y-3">
+              {reviews.map((r) => {
+                const deal = r.dealId ? db.deals.find((d) => d.id === r.dealId) : undefined;
+                const dealListing = deal?.listingId
+                  ? db.listings.find((l) => l.id === deal.listingId)
+                  : undefined;
+                return (
+                  <article key={r.id} className="card p-5">
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-gradient text-sm font-bold text-white">
+                        {r.authorName.charAt(0).toUpperCase()}
+                      </span>
+                      <span className="min-w-0 truncate font-semibold text-app-text">{r.authorName}</span>
+                      <span className="ml-auto shrink-0 text-xs text-app-muted">{fmtDate(r.createdAt)}</span>
+                    </div>
+                    <div className="mt-2.5">
+                      <Stars value={r.rating} />
+                    </div>
+                    {r.title && <h3 className="mt-2 font-semibold text-app-text">{r.title}</h3>}
+                    {r.text && <p className="mt-1.5 text-[15px] leading-7 text-app-text/90">{r.text}</p>}
+                    {deal && (
+                      <p className="mt-2.5 text-sm text-app-muted">
+                        {dealListing?.channelName ?? "Completed deal"} · ${deal.price}
+                      </p>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
           )}
-        </div>
-      )}
+        </section>
+      </div>
     </div>
   );
 }
