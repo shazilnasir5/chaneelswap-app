@@ -49,13 +49,13 @@ export function MonetizedIcon({ monetized, className = "" }: { monetized: boolea
       role="img"
       aria-label={monetized ? "Monetized" : "Non-monetized"}
       title={monetized ? "Monetized" : "Non-monetized"}
-      className={`relative inline-flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full text-[11px] font-extrabold leading-none text-white shadow-sm sm:h-[22px] sm:w-[22px] sm:text-xs ${
+      className={`relative inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center overflow-hidden rounded-full text-[8px] font-semibold leading-none text-white shadow-sm ring-1 ring-black/10 sm:h-5 sm:w-5 sm:text-[9px] ${
         monetized ? "bg-[#12B605]" : "bg-[#5B6472]"
       } ${className}`}
     >
       $
       {!monetized && (
-        <span aria-hidden className="absolute left-1/2 top-1/2 h-[2px] w-[130%] -translate-x-1/2 -translate-y-1/2 -rotate-45 rounded bg-white/90" />
+        <span aria-hidden className="absolute left-1/2 top-1/2 h-[1.25px] w-[75%] -translate-x-1/2 -translate-y-1/2 -rotate-45 rounded bg-white/85" />
       )}
     </span>
   );
