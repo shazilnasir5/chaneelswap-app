@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { formatUsd, siteConfig } from "@/lib/config";
+import { REVIEW_TAGS, formatUsd, siteConfig } from "@/lib/config";
 import {
   dealEscrowAmount,
   dealSellerReceives,
@@ -67,6 +67,7 @@ export default function DealRoomPage({ params }: { params: { id: string } }) {
   const [reviewTitle, setReviewTitle] = useState("");
   const [reviewText, setReviewText] = useState("");
   const [reviewSent, setReviewSent] = useState(false);
+  const [reviewTags, setReviewTags] = useState<string[]>([]);
 
   if (!ready) {
     return (
@@ -163,7 +164,7 @@ export default function DealRoomPage({ params }: { params: { id: string } }) {
       rating: reviewRating,
       title: reviewTitle,
       text: reviewText,
-      tags: [dealTypeLabels[deal.type]],
+      tags: reviewTags,
       dealId: deal.id,
     });
     setReviewSent(true);
@@ -705,6 +706,35 @@ export default function DealRoomPage({ params }: { params: { id: string } }) {
             onChange={(e) => setReviewText(e.target.value)}
             required
           />
+          <div className="mt-4">
+            <p className="text-sm font-semibold text-slate-700">
+              What stood out? <span className="font-normal text-slate-500">(optional)</span>
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {REVIEW_TAGS.map((tag) => {
+                const selected = reviewTags.includes(tag);
+                return (
+                  <button
+                    key={tag}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() =>
+                      setReviewTags((prev) =>
+                        selected ? prev.filter((t) => t !== tag) : [...prev, tag]
+                      )
+                    }
+                    className={`rounded-lg px-3.5 py-2 text-sm font-semibold transition ${
+                      selected
+                        ? "bg-[#2952FF] text-white"
+                        : "bg-app-secondaryBg text-app-accentText hover:opacity-80"
+                    }`}
+                  >
+                    {tag}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
           <button type="submit" className="btn-primary mt-4">
             Publish review
           </button>

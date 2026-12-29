@@ -1,18 +1,23 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useStore } from "@/lib/store";
 import { useAuth } from "@/components/AuthProvider";
 import { useToast } from "@/components/Toast";
 import ChannelCard from "@/components/ChannelCard";
-import { sortListings } from "@/lib/config";
+import {
+  profileBadgesFor,
+  sellerBadgeContext,
+  sortListings,
+  type SellerSalesStats,
+} from "@/lib/config";
+import { fetchSellerBadgeStats } from "@/lib/db/badgeStats";
 import {
   Breadcrumb,
   Stars,
   fmtDate,
-  sellerBadges,
   sellerRating,
   sellerSlug,
   slugify,
@@ -98,8 +103,19 @@ export default function SellerProfilePage({ params }: { params: { name: string }
   const [tab, setTab] = useState<Tab>("channels");
   const [query, setQuery] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [salesStats, setSalesStats] = useState<Map<string, SellerSalesStats>>(new Map());
   const [draft, setDraft] = useState<ListingFilters>(EMPTY_FILTERS);
   const [applied, setApplied] = useState<ListingFilters>(EMPTY_FILTERS);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchSellerBadgeStats().then((stats) => {
+      if (!cancelled && stats.size > 0) setSalesStats(stats);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const seller = useMemo(() => {
     const target = slugify(decodeURIComponent(params.name));
@@ -176,9 +192,12 @@ export default function SellerProfilePage({ params }: { params: { name: string }
   }
 
   const rating = sellerRating(db, seller);
-  const badges = sellerBadges(seller);
-  const joinedYear = new Date(seller.memberSince).getUTCFullYear();
-  const lastSeen = seller.online ? "Online now" : timeAgo(seller.lastActive);
+  // Earned badges only, in reference order. Safe Deposit is the
+  // KYC check already shown beside the name, so it is not repeated.
+  const badges = profileBadgesFor(seller, sellerBadgeContext(db, seller, salesStats)).filter(
+    (b) => b.unlocked && b.id !== "safe_deposit"
+  );
+  const lastSeen = seller.online ? "Online" : timeAgo(seller.lastActive);
   const filtersActive =
     applied.category !== "all" ||
     applied.minPrice !== "" ||
@@ -266,7 +285,11 @@ export default function SellerProfilePage({ params }: { params: { name: string }
                 </h1>
                 {seller.kycStatus === "approved" && <VerifiedSeal className="h-6 w-6" label="ID verified" />}
                 {lastSeen && (
-                  <span className="inline-flex items-center gap-1.5 text-[15px] font-medium text-app-muted">
+                  <span
+                    className={`inline-flex items-center gap-1.5 text-[15px] font-medium ${
+                      seller.online ? "font-semibold text-green-500" : "text-app-muted"
+                    }`}
+                  >
                     <span className={`h-2.5 w-2.5 rounded-full ${seller.online ? "bg-green-500" : "bg-app-muted/60"}`} />
                     {lastSeen}
                   </span>
@@ -280,22 +303,19 @@ export default function SellerProfilePage({ params }: { params: { name: string }
             </div>
           </div>
 
-          <div className="mt-5 flex flex-wrap gap-2">
-            {Number.isFinite(joinedYear) && joinedYear > 2000 && (
-              <span className="rounded-lg bg-app-secondaryBg px-3.5 py-2 text-[15px] font-semibold text-app-accentText">
-                Since {joinedYear}
-              </span>
-            )}
-            {badges.map((b) => (
-              <span
-                key={b.label}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-app-secondaryBg px-3.5 py-2 text-[15px] font-semibold text-app-accentText"
-              >
-                {/verified/i.test(b.label) && <VerifiedSeal className="h-4 w-4" />}
-                {b.label}
-              </span>
-            ))}
-          </div>
+          {badges.length > 0 && (
+            <div className="mt-5 flex flex-wrap gap-2">
+              {badges.map((b) => (
+                <span
+                  key={b.id}
+                  title={b.hint}
+                  className="rounded-lg bg-app-secondaryBg px-3.5 py-2 text-[15px] font-semibold text-app-accentText"
+                >
+                  {b.label}
+                </span>
+              ))}
+            </div>
+          )}
 
           {seller.description && (
             <div className="card mt-5 p-5">
@@ -452,7 +472,7 @@ export default function SellerProfilePage({ params }: { params: { name: string }
             ) : services.length === 0 ? (
               <p className="text-[15px] text-app-muted">No listings found.</p>
             ) : (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3 2xl:grid-cols-4">
                 {services.map((s) => (
                   <ServiceCard key={s.id} service={s} />
                 ))}

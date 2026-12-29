@@ -6,9 +6,11 @@
 
 import type {
   ContentType,
+  Deal,
   FeePayer,
   Listing,
   PromotionType,
+  Review,
   User,
 } from "./types";
 
@@ -257,15 +259,53 @@ export function badgeLabel(id: string): string {
 }
 
 // ------------------------------------------------------------
-// Profile badges (My Badges on the profile page)
-// Locked until the member earns them from real marketplace data:
-// completed deals, ratings, review tags, response times, KYC.
+// Profile badges (public seller profile + My Badges)
+// Earned only from real marketplace data: completed sales,
+// ratings, review tags, activity, KYC. As a seller sells more,
+// more badges unlock — nothing is granted by hand except the
+// manual badge ids an admin can set on a profile.
+// Order matches the reference profile: Top seller, Seller of
+// the month, deals badges, Reliable seller, Since, Active
+// seller, Fast service, then review-tag badges.
 // ------------------------------------------------------------
+
+/** Tags a buyer can pick when leaving a review. */
+export const REVIEW_TAGS = [
+  "Exactly as described",
+  "Smooth process",
+  "Helpful",
+  "Professional",
+  "Fast service",
+  "Fast replies",
+  "Quick deal",
+  "Easy communication",
+  "Kept their word",
+  "Good price",
+] as const;
+
+/** Public per-seller sales counts (from the seller_badge_stats RPC). */
+export interface SellerSalesStats {
+  completedDeals: number;
+  completedThisMonth: number;
+}
+
 export interface ProfileBadgeContext {
   /** Tag -> count, from published reviews about this user. */
   reviewTags: Record<string, number>;
   /** Number of the user's listings currently live. */
   liveListings: number;
+  /** Completed sales as seller (channels + services). */
+  completedDeals: number;
+  /** Completed sales as seller in the current calendar month. */
+  completedThisMonth: number;
+  /** True when this seller leads the marketplace in completed sales. */
+  isTopSeller: boolean;
+  /** True when this seller leads the current month in completed sales. */
+  isSellerOfMonth: boolean;
+  /** Average rating from published reviews (0 = none). */
+  rating: number;
+  /** Published review count. */
+  reviewCount: number;
 }
 
 export interface ProfileBadgeState {
@@ -275,11 +315,23 @@ export interface ProfileBadgeState {
   hint: string;
 }
 
+/** Completed sales recorded on the public profile itself. */
+export function profileSales(user: User): number {
+  return Math.max(0, (user.channelsSold ?? 0) + (user.servicesSold ?? 0));
+}
+
 const tagBadge = (id: string, label: string, tag: string, needed = 2) => ({
   id,
   label,
-  hint: `Earn the “${tag}” tag in ${needed} reviews.`,
+  hint: `Earn the "${tag}" tag in ${needed} reviews.`,
   test: (_u: User, ctx: ProfileBadgeContext) => (ctx.reviewTags[tag] ?? 0) >= needed,
+});
+
+const dealsBadge = (n: number) => ({
+  id: `deals_${n}`,
+  label: `${n}+ deals`,
+  hint: `Complete ${n} sales.`,
+  test: (_u: User, ctx: ProfileBadgeContext) => ctx.completedDeals >= n,
 });
 
 const PROFILE_BADGE_DEFS: {
@@ -291,18 +343,46 @@ const PROFILE_BADGE_DEFS: {
   {
     id: "top_seller",
     label: "Top seller",
-    hint: "Reach a rating score of 80+ with at least 10 closed deals.",
-    test: (u) => u.badges.includes("top_seller") || (u.ratingScore >= 80 && u.dealsClosed >= 10),
+    hint: "Be the marketplace's leading seller with at least 10 completed sales.",
+    test: (u, ctx) => u.badges.includes("top_seller") || ctx.isTopSeller,
   },
   {
     id: "seller_of_month",
     label: "Seller of the month",
-    hint: "Awarded by the ChaneelSwap team to an outstanding seller each month.",
-    test: (u) => u.badges.includes("seller_of_month"),
+    hint: "Complete the most sales this month (at least 3).",
+    test: (u, ctx) => u.badges.includes("seller_of_month") || ctx.isSellerOfMonth,
   },
-  { id: "deals_50", label: "50+ deals", hint: "Close 50 deals.", test: (u) => u.dealsClosed >= 50 },
-  { id: "deals_100", label: "100+ deals", hint: "Close 100 deals.", test: (u) => u.dealsClosed >= 100 },
-  { id: "deals_200", label: "200+ deals", hint: "Close 200 deals.", test: (u) => u.dealsClosed >= 200 },
+  dealsBadge(10),
+  dealsBadge(50),
+  dealsBadge(100),
+  dealsBadge(200),
+  {
+    id: "reliable_seller",
+    label: "Reliable seller",
+    hint: "Hold a 4.8+ average rating across at least 3 reviews.",
+    test: (_u, ctx) => ctx.rating >= 4.8 && ctx.reviewCount >= 3,
+  },
+  // "Since <year>" is inserted here by profileBadgesFor.
+  {
+    id: "ambassador",
+    label: "Ambassador",
+    hint: "Join the Ambassador Program and bring your first referral.",
+    test: (u) => u.badges.includes("ambassador"),
+  },
+  {
+    id: "active_seller",
+    label: "Active seller",
+    hint: "Keep a live listing and stay active on the marketplace.",
+    test: (u, ctx) =>
+      u.online ||
+      ctx.completedThisMonth > 0 ||
+      (ctx.liveListings > 0 && Date.now() - new Date(u.lastActive).getTime() < 30 * 86_400_000),
+  },
+  tagBadge("fast_service", "Fast service", "Fast service"),
+  tagBadge("exactly_as_described", "Exactly as described", "Exactly as described"),
+  tagBadge("smooth_process", "Smooth process", "Smooth process"),
+  tagBadge("helpful", "Helpful", "Helpful"),
+  tagBadge("professional", "Professional", "Professional"),
   {
     id: "reliable_service",
     label: "Reliable service",
@@ -310,38 +390,16 @@ const PROFILE_BADGE_DEFS: {
     test: (u) => u.servicesSold >= 5 && u.onTimeDelivery >= 95,
   },
   {
-    id: "reliable_seller",
-    label: "Reliable seller",
-    hint: "Close 5+ deals with a 4.5+ average rating.",
-    test: (u) => u.dealsClosed >= 5 && u.rating >= 4.5,
-  },
-  {
-    id: "active_seller",
-    label: "Active seller",
-    hint: "Keep a live listing and stay active on the marketplace.",
-    test: (u, ctx) =>
-      ctx.liveListings > 0 && Date.now() - new Date(u.lastActive).getTime() < 30 * 86_400_000,
-  },
-  {
-    id: "ambassador",
-    label: "Ambassador",
-    hint: "Join the Ambassador Program and bring your first referral.",
-    test: (u) => u.badges.includes("ambassador"),
-  },
-  tagBadge("fast_service", "Fast service", "Fast service"),
-  {
     id: "fast_replies",
     label: "Fast replies",
     hint: "Reply to buyers within 4 hours on average.",
-    test: (u, ctx) => (ctx.reviewTags["Fast replies"] ?? 0) >= 2 || (u.dealsClosed > 0 && u.avgResponseHours <= 4),
+    test: (u, ctx) =>
+      (ctx.reviewTags["Fast replies"] ?? 0) >= 2 ||
+      (ctx.completedDeals > 0 && u.avgResponseHours > 0 && u.avgResponseHours <= 4),
   },
   tagBadge("quick_deal", "Quick deal", "Quick deal"),
-  tagBadge("exactly_as_described", "Exactly as described", "Exactly as described"),
-  tagBadge("smooth_process", "Smooth process", "Smooth process"),
-  tagBadge("helpful", "Helpful", "Helpful"),
   tagBadge("easy_communication", "Easy communication", "Easy communication"),
   tagBadge("kept_their_word", "Kept their word", "Kept their word"),
-  tagBadge("professional", "Professional", "Professional"),
   tagBadge("good_price", "Good price", "Good price"),
   {
     id: "safe_deposit",
@@ -351,18 +409,88 @@ const PROFILE_BADGE_DEFS: {
   },
 ];
 
-/** Badge chips for the profile page: "Since <year>" first, then earned/locked badges. */
+/**
+ * Build the badge context for a seller from whatever real data is
+ * visible: public profile aggregates, published reviews, live
+ * listings, any deals the viewer may see, and the public
+ * seller_badge_stats counts when fetched. Top seller / Seller of
+ * the month compare every seller's completed sales.
+ */
+export function sellerBadgeContext(
+  db: { users: User[]; deals: Deal[]; reviews: Review[]; listings: Listing[] },
+  seller: User,
+  stats?: Map<string, SellerSalesStats>
+): ProfileBadgeContext {
+  const monthStart = new Date();
+  monthStart.setUTCDate(1);
+  monthStart.setUTCHours(0, 0, 0, 0);
+
+  const visibleCompleted = new Map<string, number>();
+  const visibleThisMonth = new Map<string, number>();
+  for (const d of db.deals) {
+    if (d.status !== "completed") continue;
+    visibleCompleted.set(d.sellerId, (visibleCompleted.get(d.sellerId) ?? 0) + 1);
+    const at = d.completedAt ? new Date(d.completedAt).getTime() : NaN;
+    if (Number.isFinite(at) && at >= monthStart.getTime()) {
+      visibleThisMonth.set(d.sellerId, (visibleThisMonth.get(d.sellerId) ?? 0) + 1);
+    }
+  }
+
+  const completedFor = (u: User) =>
+    Math.max(profileSales(u), visibleCompleted.get(u.id) ?? 0, stats?.get(u.id)?.completedDeals ?? 0);
+  const thisMonthFor = (u: User) =>
+    Math.max(visibleThisMonth.get(u.id) ?? 0, stats?.get(u.id)?.completedThisMonth ?? 0);
+
+  const completedDeals = completedFor(seller);
+  const completedThisMonth = thisMonthFor(seller);
+
+  let topCount = 0;
+  let monthTopCount = 0;
+  for (const u of db.users) {
+    topCount = Math.max(topCount, completedFor(u));
+    monthTopCount = Math.max(monthTopCount, thisMonthFor(u));
+  }
+  // Sellers known only through the stats RPC still count for the lead.
+  if (stats) {
+    for (const s of stats.values()) {
+      topCount = Math.max(topCount, s.completedDeals);
+      monthTopCount = Math.max(monthTopCount, s.completedThisMonth);
+    }
+  }
+
+  const reviewTags: Record<string, number> = {};
+  let ratingSum = 0;
+  let reviewCount = 0;
+  for (const r of db.reviews) {
+    if (r.targetType !== "seller" || r.targetId !== seller.id || r.status !== "published") continue;
+    reviewCount += 1;
+    ratingSum += r.rating;
+    for (const tag of r.tags ?? []) reviewTags[tag] = (reviewTags[tag] ?? 0) + 1;
+  }
+
+  return {
+    reviewTags,
+    liveListings: db.listings.filter((l) => l.sellerId === seller.id && l.status === "live").length,
+    completedDeals,
+    completedThisMonth,
+    isTopSeller: completedDeals >= 10 && completedDeals >= topCount,
+    isSellerOfMonth: completedThisMonth >= 3 && completedThisMonth >= monthTopCount,
+    rating: reviewCount > 0 ? Math.round((ratingSum / reviewCount) * 10) / 10 : seller.rating,
+    reviewCount: reviewCount > 0 ? reviewCount : seller.reviewCount,
+  };
+}
+
+/** Badge chips in reference order, "Since <year>" after Reliable seller. */
 export function profileBadgesFor(user: User, ctx: ProfileBadgeContext): ProfileBadgeState[] {
   const year = new Date(user.memberSince).getUTCFullYear();
-  return [
-    { id: "since", label: `Since ${year}`, unlocked: true, hint: `Member since ${year}.` },
-    ...PROFILE_BADGE_DEFS.map((d) => ({
-      id: d.id,
-      label: d.label,
-      unlocked: d.test(user, ctx),
-      hint: d.hint,
-    })),
-  ];
+  const out: ProfileBadgeState[] = [];
+  for (const d of PROFILE_BADGE_DEFS) {
+    out.push({ id: d.id, label: d.label, unlocked: d.test(user, ctx), hint: d.hint });
+    if (d.id === "reliable_seller" && Number.isFinite(year) && year > 2000) {
+      out.push({ id: "since", label: `Since ${year}`, unlocked: true, hint: `Member since ${year}.` });
+    }
+  }
+  return out;
 }
 
 // ------------------------------------------------------------

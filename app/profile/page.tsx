@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import ChannelArt from "@/components/ChannelArt";
 import {
   GuestSignInPrompt,
@@ -11,7 +11,13 @@ import {
   Stars,
 } from "@/components/ProfileMenuRow";
 import { useToast } from "@/components/Toast";
-import { formatUsd, profileBadgesFor } from "@/lib/config";
+import {
+  formatUsd,
+  profileBadgesFor,
+  sellerBadgeContext,
+  type SellerSalesStats,
+} from "@/lib/config";
+import { fetchSellerBadgeStats } from "@/lib/db/badgeStats";
 import { useStore } from "@/lib/store";
 import type { ListingStatus, ServiceStatus } from "@/lib/types";
 import { serviceHref } from "@/app/services/data";
@@ -42,16 +48,16 @@ export default function ProfilePage() {
   const [listingTab, setListingTab] = useState<"channels" | "services">("channels");
   const [listingSearch, setListingSearch] = useState("");
 
-  const reviewTags = useMemo(() => {
-    if (!user) return {};
-    const counts: Record<string, number> = {};
-    for (const r of db.reviews) {
-      if (r.targetType === "seller" && r.targetId === user.id && r.status === "published") {
-        for (const tag of r.tags) counts[tag] = (counts[tag] ?? 0) + 1;
-      }
-    }
-    return counts;
-  }, [db.reviews, user]);
+  const [salesStats, setSalesStats] = useState<Map<string, SellerSalesStats>>(new Map());
+  useEffect(() => {
+    let cancelled = false;
+    fetchSellerBadgeStats().then((stats) => {
+      if (!cancelled && stats.size > 0) setSalesStats(stats);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   if (!ready) return <ProfileLoading />;
   if (!user) return <GuestSignInPrompt />;
@@ -59,8 +65,7 @@ export default function ProfilePage() {
   const unread = db.notifications.filter((n) => n.userId === user.id && !n.read).length;
   const myListings = db.listings.filter((l) => l.sellerId === user.id);
   const myServices = db.services.filter((s) => s.sellerId === user.id);
-  const liveListings = myListings.filter((l) => l.status === "live").length;
-  const badges = profileBadgesFor(user, { reviewTags, liveListings });
+  const badges = profileBadgesFor(user, sellerBadgeContext(db, user, salesStats));
   const profileUrl = `chaneelswap.vercel.app/user/${user.username}`;
 
   const q = listingSearch.trim().toLowerCase();
