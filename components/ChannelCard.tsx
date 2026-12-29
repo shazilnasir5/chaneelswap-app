@@ -103,13 +103,14 @@ export default function ChannelCard({ listing }: { listing: ListingView }) {
       <Link href={`/channel/${listing.id}`} className="relative block">
         <div className="relative aspect-[167/125] w-full overflow-hidden bg-[#0B1323] sm:aspect-[382/286]">
           {listing.artworkUrl ? (
-            /* Whole channel logo as the card image: contained (never
-               cropped), sharp hi-res version, no blurred backdrop. */
+            /* Card image fills the whole image area like the reference:
+               cover-fit, centre-cropped, sharp hi-res version so the
+               logo never looks blurred or leaves empty bars. */
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
               src={hiResArtwork(listing.artworkUrl)}
               alt={`${listing.channelName} logo`}
-              className="absolute inset-0 h-full w-full object-contain p-2 pb-11 transition duration-300 group-hover:scale-[1.03] sm:p-3 sm:pb-16"
+              className="absolute inset-0 h-full w-full object-cover object-center transition duration-300 group-hover:scale-[1.03]"
               loading="lazy"
             />
           ) : (
