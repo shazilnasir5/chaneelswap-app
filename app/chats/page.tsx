@@ -4,7 +4,8 @@ import Link from "next/link";
 import { Suspense, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { siteConfig } from "@/lib/config";
-import { SUPPORT_AGENT_ID, dealSubjectName, supportDealId, useStore } from "@/lib/store";
+import { dealSubjectName, supportDealId, useStore } from "@/lib/store";
+import { unreadInThread, useChatReadMarks } from "@/lib/chatRead";
 import { useAuth } from "@/components/AuthProvider";
 import DealsList, { AvatarCircle } from "@/components/DealsList";
 import type { ChatMessage, Deal } from "@/lib/types";
@@ -17,6 +18,7 @@ interface Thread {
   counterpartSeed: string;
   subject: string;
   last: ChatMessage;
+  messages: ChatMessage[];
 }
 
 function formatThreadTime(iso: string): string {
@@ -95,17 +97,27 @@ function ChatsInner() {
           user.role === "admin" ? (buyer?.avatarSeed ?? deal.buyerId) : (counterpart?.avatarSeed ?? counterpart?.id ?? deal.id),
         subject: dealSubjectName(db, deal),
         last,
+        messages: msgs,
       });
     }
     return result.sort((a, b) => new Date(b.last.at).getTime() - new Date(a.last.at).getTime());
   }, [user, db, userById]);
 
-  const supportLast = useMemo<ChatMessage | undefined>(() => {
-    if (!user) return undefined;
-    const msgs = db.messages.filter((m) => m.dealId === supportDealId(user.id));
-    if (msgs.length === 0) return undefined;
-    return msgs.reduce((a, b) => (new Date(b.at).getTime() > new Date(a.at).getTime() ? b : a));
+  const chatReadMarks = useChatReadMarks(user?.id);
+
+  const supportMessages = useMemo<ChatMessage[]>(() => {
+    if (!user) return [];
+    return db.messages.filter((m) => m.dealId === supportDealId(user.id));
   }, [user, db.messages]);
+
+  const supportLast = useMemo<ChatMessage | undefined>(() => {
+    if (supportMessages.length === 0) return undefined;
+    return supportMessages.reduce((a, b) => (new Date(b.at).getTime() > new Date(a.at).getTime() ? b : a));
+  }, [supportMessages]);
+
+  const supportUnread = user
+    ? unreadInThread(supportMessages, user.id, chatReadMarks[supportDealId(user.id)])
+    : 0;
 
   if (!ready) {
     return <div className="mx-auto max-w-3xl px-4 py-16 text-center text-sm text-app-muted">Loading…</div>;
@@ -253,7 +265,7 @@ function ChatsInner() {
                 {supportLast && (
                   <span className="flex shrink-0 flex-col items-end gap-1.5">
                     <span className="text-xs text-app-muted">{formatThreadTime(supportLast.at)}</span>
-                    {supportLast.senderId === SUPPORT_AGENT_ID && (
+                    {supportUnread > 0 && (
                       <span className="h-2.5 w-2.5 rounded-full bg-[#2952FF]" aria-label="New message" />
                     )}
                   </span>
@@ -262,7 +274,7 @@ function ChatsInner() {
             )}
 
             {visibleThreads.map((t) => {
-              const unread = t.last.senderId !== user.id;
+              const unread = unreadInThread(t.messages, user.id, chatReadMarks[t.deal.id]) > 0;
               const preview = t.last.senderId === user.id ? `You: ${t.last.text}` : t.last.text;
               return (
                 <Link

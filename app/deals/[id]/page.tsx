@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { REVIEW_TAGS, formatUsd, siteConfig } from "@/lib/config";
 import {
   dealEscrowAmount,
@@ -13,6 +13,7 @@ import {
   useStore,
 } from "@/lib/store";
 import type { DealStatus } from "@/lib/types";
+import { markChatThreadRead } from "@/lib/chatRead";
 
 function statusBadge(status: DealStatus) {
   switch (status) {
@@ -68,6 +69,12 @@ export default function DealRoomPage({ params }: { params: { id: string } }) {
   const [reviewText, setReviewText] = useState("");
   const [reviewSent, setReviewSent] = useState(false);
   const [reviewTags, setReviewTags] = useState<string[]>([]);
+
+  // The deal room shows the chat, so opening it reads the thread.
+  const dealMessageCount = db.messages.filter((m) => m.dealId === params.id).length;
+  useEffect(() => {
+    if (user) markChatThreadRead(user.id, params.id);
+  }, [user, params.id, dealMessageCount]);
 
   if (!ready) {
     return (

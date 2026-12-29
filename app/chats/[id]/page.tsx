@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formatUsd, siteConfig } from "@/lib/config";
 import { SUPPORT_AGENT_ID, dealStatusLabels, dealSubjectName, supportDealId, useStore } from "@/lib/store";
+import { markChatThreadRead } from "@/lib/chatRead";
 import { useAuth } from "@/components/AuthProvider";
 import { AvatarCircle, DealStatusChip } from "@/components/DealsList";
 import type { ChatMessage } from "@/lib/types";
@@ -59,6 +60,12 @@ export default function ChatThreadPage({ params }: { params: { id: string } }) {
         : [],
     [db.messages, threadId]
   );
+
+  // Opening the thread reads it: clear its unread badge/dot, and keep
+  // clearing while new messages arrive with the thread open.
+  useEffect(() => {
+    if (user && threadId) markChatThreadRead(user.id, threadId);
+  }, [user, threadId, messages.length]);
 
   // Keep the newest message in view.
   useEffect(() => {

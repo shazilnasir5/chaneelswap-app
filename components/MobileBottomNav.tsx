@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useStore } from "@/lib/store";
+import { countUnreadChatMessages, useChatReadMarks } from "@/lib/chatRead";
 import { useAuth } from "./AuthProvider";
 
 /**
@@ -15,7 +16,10 @@ export default function MobileBottomNav() {
   const { user, db } = useStore();
   const { openAuth } = useAuth();
 
-  const unread = user ? db.notifications.filter((n) => n.userId === user.id && !n.read).length : 0;
+  // Chats badge = real unread chat messages only (deal chats + support
+  // thread). Notifications have their own badge and must not light this up.
+  const chatReadMarks = useChatReadMarks(user?.id);
+  const unread = user ? countUnreadChatMessages(db, user.id, chatReadMarks) : 0;
 
   const channelsActive =
     pathname === "/" || pathname.startsWith("/listings") || pathname.startsWith("/buy") || pathname.startsWith("/channel");
