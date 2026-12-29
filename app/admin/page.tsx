@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import AdminBlogPanel from "@/components/AdminBlogPanel";
 import AdminListingForm from "@/components/AdminListingForm";
 import { ChannelAvatar } from "@/components/ChannelCard";
+import { AvatarCircle } from "@/components/DealsList";
 import { useToast } from "@/components/Toast";
 import {
   PROMOTION_CATALOG,
@@ -60,7 +61,7 @@ const tabs: { id: Tab; label: string }[] = [
   { id: "promotions", label: "Promotions" },
   { id: "diligence", label: "Due Diligence" },
   { id: "users", label: "Users" },
-  { id: "chats", label: "Chats" },
+  { id: "chats", label: "Support" },
   { id: "settings", label: "Settings" },
 ];
 
@@ -257,6 +258,35 @@ export default function AdminPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
 
+  // Support threads the admin has opened (per admin account, this
+  // browser) so unread counts clear once a thread is read.
+  const [supportReadMarks, setSupportReadMarks] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!user) return;
+    try {
+      const raw = window.localStorage.getItem(`chaneelswap-support-read-${user.id}`);
+      if (raw) setSupportReadMarks(JSON.parse(raw) as Record<string, string>);
+    } catch {
+      // storage unavailable — unread falls back to "awaiting reply"
+    }
+    // Deep link from support notifications: /admin?tab=support
+    if (new URLSearchParams(window.location.search).get("tab") === "support") setTab("chats");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
+
+  function markSupportThreadRead(threadId: string) {
+    if (!user) return;
+    setSupportReadMarks((prev) => {
+      const next = { ...prev, [threadId]: new Date().toISOString() };
+      try {
+        window.localStorage.setItem(`chaneelswap-support-read-${user.id}`, JSON.stringify(next));
+      } catch {
+        // ignore storage failures
+      }
+      return next;
+    });
+  }
+
   const stats = useMemo(() => {
     const completed = db.deals.filter((d) => d.status === "completed");
     const active = db.deals.filter(
@@ -337,11 +367,20 @@ export default function AdminPage() {
         .slice()
         .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
       const customerId = threadId.slice("support:".length);
-      return { threadId, customerId, customer: userById(customerId), messages };
+      // Unread = customer messages after the later of (last time the
+      // admin opened this thread, last support reply).
+      const lastReplyAt = messages.find((m) => m.senderId === "support-agent")?.at ?? "";
+      const readAt = supportReadMarks[threadId] ?? "";
+      const unreadAfter = readAt > lastReplyAt ? readAt : lastReplyAt;
+      const unread = messages.filter(
+        (m) => m.senderId !== "support-agent" && m.at > unreadAfter
+      ).length;
+      return { threadId, customerId, customer: userById(customerId), messages, unread };
     })
     .sort((a, b) => new Date(b.messages[0]?.at ?? 0).getTime() - new Date(a.messages[0]?.at ?? 0).getTime());
   const selectedSupportThread =
     supportThreads.find((thread) => thread.threadId === chatSupportThreadId) ?? supportThreads[0];
+  const supportUnreadTotal = supportThreads.reduce((sum, t) => sum + t.unread, 0);
 
   const previewValue = Number(previewPrice) || 0;
   const preview = calculateFee(previewValue, {
@@ -417,6 +456,8 @@ export default function AdminPage() {
         return stats.pendingReviews;
       case "diligence":
         return stats.openDiligence;
+      case "chats":
+        return supportUnreadTotal;
       default:
         return undefined;
     }
@@ -1347,7 +1388,14 @@ export default function AdminPage() {
         <div className="mt-6 grid gap-4 lg:grid-cols-[320px_1fr]">
           <div className="space-y-4">
             <div className="card p-4">
-              <h2 className="text-sm font-bold text-slate-900">Support chats</h2>
+              <h2 className="text-sm font-bold text-slate-900">
+                Support chats
+                {supportUnreadTotal > 0 && (
+                  <span className="ml-2 rounded-full bg-amber-400 px-1.5 text-[11px] font-bold text-slate-900">
+                    {supportUnreadTotal} unread
+                  </span>
+                )}
+              </h2>
               {supportThreads.length === 0 ? (
                 <p className="mt-3 text-sm text-slate-500">No customer support messages yet.</p>
               ) : (
@@ -1359,6 +1407,7 @@ export default function AdminPage() {
                       onClick={() => {
                         setChatSupportThreadId(thread.threadId);
                         setChatView("support");
+                        markSupportThreadRead(thread.threadId);
                       }}
                       className={`w-full rounded-xl border px-3 py-3 text-left ${
                         selectedSupportThread?.threadId === thread.threadId
@@ -1366,8 +1415,32 @@ export default function AdminPage() {
                           : "border-slate-200 bg-white"
                       }`}
                     >
-                      <span className="block text-sm font-bold text-slate-900">{thread.customer?.name ?? "Customer"}</span>
-                      <span className="mt-1 block truncate text-xs text-slate-500">{thread.messages[0]?.text ?? ""}</span>
+                      <span className="flex items-center gap-2.5">
+                        <AvatarCircle
+                          name={thread.customer?.name ?? "Customer"}
+                          seed={thread.customer?.avatarSeed ?? thread.customerId}
+                          className="h-9 w-9 shrink-0 text-xs"
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-baseline justify-between gap-2">
+                            <span className="truncate text-sm font-bold text-slate-900">
+                              {thread.customer?.name ?? "Customer"}
+                            </span>
+                            <span className="shrink-0 text-[11px] text-slate-400">
+                              {thread.messages[0] ? formatDateTime(thread.messages[0].at) : ""}
+                            </span>
+                          </span>
+                          <span className="mt-0.5 block truncate text-xs text-slate-500">
+                            {thread.messages[0]?.senderId === "support-agent" ? "You: " : ""}
+                            {thread.messages[0]?.text ?? ""}
+                          </span>
+                        </span>
+                        {thread.unread > 0 && (
+                          <span className="shrink-0 rounded-full bg-brand-gradient px-2 py-0.5 text-[11px] font-bold text-white">
+                            {thread.unread}
+                          </span>
+                        )}
+                      </span>
                     </button>
                   ))}
                 </div>

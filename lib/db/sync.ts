@@ -312,16 +312,26 @@ export async function fetchRemoteState(): Promise<RemoteState> {
     // Messages: chats/messages mapped back to store thread ids
     // (deal id, or support:<userId>); legacy deal_messages merged.
     const threadByChat = new Map<string, string>();
+    const supportUserByChat = new Map<string, string>();
     for (const chat of (chatsRes.data ?? []) as (ChatRow & { support_user_id?: string | null })[]) {
       if (chat.type === "deal" && chat.deal_id) threadByChat.set(chat.id, chat.deal_id);
-      else if (chat.type === "support" && chat.support_user_id)
+      else if (chat.type === "support" && chat.support_user_id) {
         threadByChat.set(chat.id, `support:${chat.support_user_id}`);
+        supportUserByChat.set(chat.id, chat.support_user_id);
+      }
     }
     const byId = new Map<string, ChatMessage>();
     for (const row of (messagesRes.data ?? []) as MessageRow[]) {
       const threadId = threadByChat.get(row.chat_id);
       if (!threadId) continue;
-      byId.set(row.id, { id: row.id, dealId: threadId, senderId: row.sender_id, text: row.body, at: row.created_at });
+      // Admin replies are stored under the admin's own profile id;
+      // in a support thread anyone who is not the customer is the
+      // support agent, so the customer sees "ChaneelSwap Support",
+      // never the admin's personal name.
+      const supportUserId = supportUserByChat.get(row.chat_id);
+      const senderId =
+        supportUserId && row.sender_id !== supportUserId ? "support-agent" : row.sender_id;
+      byId.set(row.id, { id: row.id, dealId: threadId, senderId, text: row.body, at: row.created_at });
     }
     for (const row of (legacyMessagesRes.data ?? []) as any[]) {
       if (!byId.has(row.id)) {

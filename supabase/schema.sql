@@ -1559,6 +1559,16 @@ alter table public.chats add column if not exists support_user_id uuid reference
 create unique index if not exists chats_support_user_uidx
   on public.chats (support_user_id) where type = 'support' and support_user_id is not null;
 
+-- Admins are agents on every support chat (backfill for chats
+-- created before an admin existed; send_chat_message adds agents
+-- for new threads). RLS already lets admins read all chats.
+insert into public.chat_participants (chat_id, user_id, role)
+select c.id, p.id, 'agent'
+from public.chats c
+cross join public.profiles p
+where c.type = 'support' and p.role = 'admin'
+on conflict do nothing;
+
 -- Idempotency markers for store RPCs (deal completion/refund).
 create table if not exists public.store_sync_markers (
   key        text primary key,

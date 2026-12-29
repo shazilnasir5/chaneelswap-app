@@ -865,7 +865,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setDb((d) => {
         const next = { ...d, messages: [...d.messages], notifications: [...d.notifications] };
         next.messages.push(message);
-        notifyAdmins(next, "New support message", `${user.name} wrote to support.`, "/admin");
+        notifyAdmins(next, "New support message", `${user.name} wrote to support.`, "/admin?tab=support");
         return next;
       });
       persist("your support message", () => sendChatMessageRow(message));
